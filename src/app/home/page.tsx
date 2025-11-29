@@ -20,61 +20,7 @@ import { useAnimation } from '@/components/app/animation-provider';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { useFirestore } from '@/firebase';
-
-function ProfileCompletionAlert({ lang }: { lang: 'az' | 'en' }) {
-    const [isLoggedIn, setIsLoggedIn] = useState(false);
-    const [isProfileComplete, setIsProfileComplete] = useState(true);
-
-    useEffect(() => {
-        const userId = localStorage.getItem('user_id');
-        setIsLoggedIn(!!userId);
-        if (userId) {
-            const checkProfile = async () => {
-                // This is a placeholder for a real profile check function
-                // For now, we'll assume it's incomplete if certain localStorage items don't exist
-                const gender = localStorage.getItem('user_gender');
-                const age = localStorage.getItem('user_age');
-                const family = localStorage.getItem('user_family');
-                if (!gender || !age || !family) {
-                    setIsProfileComplete(false);
-                } else {
-                    setIsProfileComplete(true);
-                }
-            };
-            checkProfile();
-        }
-    }, []);
-
-    if (!isLoggedIn || isProfileComplete) {
-        return null;
-    }
-
-    const t = {
-        az: {
-            title: 'Profilinizi Tamamlayın!',
-            description: 'Daha yaxşı təcrübə və kuponlar üçün profil məlumatlarınızı doldurun.',
-            action: 'Profilə Get',
-        },
-        en: {
-            title: 'Complete Your Profile!',
-            description: 'Fill in your profile information for a better experience and coupons.',
-            action: 'Go to Profile',
-        }
-    }[lang];
-
-    return (
-        <Alert className="mb-8 bg-primary/10 border-primary/20">
-            <AlertTitle className="font-bold">{t.title}</AlertTitle>
-            <AlertDescription className="flex items-center justify-between">
-                {t.description}
-                <Button asChild size="sm">
-                    <Link href="/profile">{t.action}</Link>
-                </Button>
-            </AlertDescription>
-        </Alert>
-    );
-}
-
+import ParallaxBackground from '@/components/app/parallax-background';
 
 function AvailableMountains({ mountains, loading, lang, onMountainClick }: { mountains: Mountain[], loading: boolean, lang: 'az' | 'en', onMountainClick: (href: string) => void }) {
   const { isReadingMode, speakText } = useReadingMode();
@@ -109,7 +55,7 @@ function AvailableMountains({ mountains, loading, lang, onMountainClick }: { mou
 
   return (
     <div>
-      <h2 className={cn("text-2xl font-bold mb-6 text-center", isReadingMode && 'cursor-pointer hover:bg-muted/50')} onMouseEnter={() => handleSpeak(t[lang])}>{t[lang]}</h2>
+      <h2 className={cn("text-2xl font-bold mb-6 text-center text-white drop-shadow-lg", isReadingMode && 'cursor-pointer hover:bg-muted/50')} onMouseEnter={() => handleSpeak(t[lang])}>{t[lang]}</h2>
        <Carousel
         opts={{
           align: "start",
@@ -186,7 +132,7 @@ function TravelSection({ mountains, loading, lang, onMountainClick }: { mountain
 
   if (loading) {
     return (
-      <Card className="p-8 bg-card/50 border-border/50">
+      <Card className="p-8 bg-card/80 backdrop-blur-sm border-border/50">
         <Skeleton className="w-1/2 h-8 mx-auto mb-4" />
         <Skeleton className="w-full h-10" />
       </Card>
@@ -195,7 +141,7 @@ function TravelSection({ mountains, loading, lang, onMountainClick }: { mountain
 
   if (mountains.length === 0) {
     return (
-      <Card className="p-8 text-center bg-card/50 border-border/50" onMouseEnter={() => handleSpeak(`${t.no_mountains_title}. ${t.no_mountains_desc}`)}>
+      <Card className="p-8 text-center bg-card/80 backdrop-blur-sm border-border/50" onMouseEnter={() => handleSpeak(`${t.no_mountains_title}. ${t.no_mountains_desc}`)}>
           <Compass className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
           <h3 className="text-xl font-bold">{t.no_mountains_title}</h3>
           <p className="text-muted-foreground mt-2">{t.no_mountains_desc}</p>
@@ -204,7 +150,7 @@ function TravelSection({ mountains, loading, lang, onMountainClick }: { mountain
   }
 
   return (
-    <Card className="p-8 bg-card/50 border-border/50">
+    <Card className="p-8 bg-card/80 backdrop-blur-sm border-border/50">
         <div className="flex items-center gap-4 mb-4" onMouseEnter={() => handleSpeak(t.title)}>
              <MountainIcon className="h-8 w-8 text-primary" />
              <h3 className={cn("text-2xl font-bold", isReadingMode && 'cursor-pointer')}>{t.title}</h3>
@@ -297,7 +243,7 @@ function CurrencyConverter({ lang }: { lang: 'az' | 'en' }) {
   
 
   return (
-    <Card className="p-8 bg-card/50 border-border/50">
+    <Card className="p-8 bg-card/80 backdrop-blur-sm border-border/50">
       <h3 className="mb-4 text-2xl font-bold text-center">{t.title}</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center relative">
         <div>
@@ -403,13 +349,14 @@ export default function HomePage() {
 
   return (
     <>
+      <ParallaxBackground />
       <AppHeader lang={lang} setLang={handleSetLang} />
-      <main className="container mx-auto px-4 py-12 space-y-16">
-        <div className={cn("text-center max-w-3xl mx-auto", isReadingMode && 'cursor-pointer hover:bg-muted/50')} onMouseEnter={() => handleSpeak(`${t.title}. ${t.subtitle}`)}>
-          <h1 className="text-4xl font-extrabold tracking-tight lg:text-6xl text-primary">
+      <main className="container relative z-10 mx-auto px-4 py-12 space-y-16">
+        <div className={cn("text-center max-w-3xl mx-auto pt-16 pb-8", isReadingMode && 'cursor-pointer hover:bg-muted/50')} onMouseEnter={() => handleSpeak(`${t.title}. ${t.subtitle}`)}>
+          <h1 className="text-5xl font-extrabold tracking-tight lg:text-7xl text-white drop-shadow-lg">
             {t.title}
           </h1>
-          <p className="mt-4 text-lg text-muted-foreground">
+          <p className="mt-4 text-xl text-white/90 drop-shadow-md">
             {t.subtitle}
           </p>
         </div>
@@ -423,5 +370,3 @@ export default function HomePage() {
     </>
   );
 }
-
-    

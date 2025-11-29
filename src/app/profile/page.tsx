@@ -126,7 +126,9 @@ function CouponsTab({ onClaim }: { onClaim: (points: number) => void }) {
     };
 
     useEffect(() => {
-        loadCoupons();
+        if (user && firestore) {
+            loadCoupons();
+        }
     }, [user, firestore]);
 
     const handleClaim = async (coupon: Coupon) => {

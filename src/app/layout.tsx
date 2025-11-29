@@ -9,7 +9,7 @@ import { AnimationProvider } from '@/components/app/animation-provider';
 import { ReadingModeProvider } from '@/components/app/reading-mode-provider';
 
 export const metadata: Metadata = {
-  title: 'Zirvəyə',
+  title: 'Zirvə',
   description: 'Your guide to exploring the world.',
   icons: {
     icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233B82F6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 3 4 8 5-5 5 15H2L8 3z'%3E%3C/path%3E%3C/svg%3E",

@@ -233,7 +233,7 @@ const AppHeader = ({ isAdmin = false, lang, setLang }: AppHeaderProps) => {
         <Link href={isAdmin ? "/admin" : "/home"} className="flex items-center gap-2">
           <Mountain className="h-8 w-8 text-primary" />
           <div>
-            <span className="text-lg font-bold">Zirvəyə</span>
+            <span className="text-lg font-bold">Zirvə</span>
             <p className="text-xs text-muted-foreground -mt-1">by Hacktivities</p>
           </div>
         </Link>
