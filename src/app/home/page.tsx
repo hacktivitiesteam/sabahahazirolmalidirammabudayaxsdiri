@@ -1,68 +1,106 @@
 'use client';
 
-
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { fetchCountries } from '@/lib/firebase-actions';
-import type { Country } from '@/lib/definitions';
-import { Card, CardContent } from '@/components/ui/card';
+import { fetchMountains, getUserProfile } from '@/lib/firebase-actions';
+import type { Mountain } from '@/lib/definitions';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
-import { Languages, UtensilsCrossed, MapPinned, Globe, Repeat, ArrowRight, Compass, BookOpen, Route } from 'lucide-react';
+import { Mountain as MountainIcon, UtensilsCrossed, MapPinned, Globe, Repeat, ArrowRight, Compass, Tent, Trophy } from 'lucide-react';
 import AppHeader from '@/components/app/app-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, useAuth } from '@/firebase';
-import { signInAnonymously } from 'firebase/auth';
+import { useFirestore, useUser } from '@/firebase';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { useReadingMode } from '@/components/app/reading-mode-provider';
 import { cn } from '@/lib/utils';
 import { useAnimation } from '@/components/app/animation-provider';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Input } from '@/components/ui/input';
+import { doc, getDoc } from 'firebase/firestore';
 
-function Stats({ lang }: { lang: 'az' | 'en' | 'ru' }) {
+function ProfileCompletionAlert({ lang }: { lang: 'az' | 'en' }) {
+    const { user, isUserLoading } = useUser();
+    const firestore = useFirestore();
+    const [isProfileComplete, setIsProfileComplete] = useState(true);
+
+    useEffect(() => {
+        if (user && firestore) {
+            const checkProfile = async () => {
+                const profile = await getUserProfile(firestore, user.uid);
+                // Profile is incomplete if any of the voluntary fields are missing
+                if (!profile || !profile.gender || !profile.age || !profile.family) {
+                    setIsProfileComplete(false);
+                } else {
+                    setIsProfileComplete(true);
+                }
+            };
+            checkProfile();
+        }
+    }, [user, firestore]);
+
+    if (isUserLoading || isProfileComplete || !user) {
+        return null;
+    }
+
+    const t = {
+        az: {
+            title: 'Profilinizi Tamamlayın!',
+            description: 'Daha yaxşı təcrübə və kuponlar üçün profil məlumatlarınızı doldurun.',
+            action: 'Profilə Get',
+        },
+        en: {
+            title: 'Complete Your Profile!',
+            description: 'Fill in your profile information for a better experience and coupons.',
+            action: 'Go to Profile',
+        }
+    }[lang];
+
+    return (
+        <Alert className="mb-8 bg-primary/10 border-primary/20">
+            <AlertTitle className="font-bold">{t.title}</AlertTitle>
+            <AlertDescription className="flex items-center justify-between">
+                {t.description}
+                <Button asChild size="sm">
+                    <Link href="/profile">{t.action}</Link>
+                </Button>
+            </AlertDescription>
+        </Alert>
+    );
+}
+
+
+function Stats({ lang }: { lang: 'az' | 'en' }) {
     const { isReadingMode, speakText } = useReadingMode();
     const content = {
         az: {
-            section_title: 'Turistlərin Üzləşdiyi Əsas Problemlər',
-            route: 'Səyahət rotası',
-            route_desc: 'Turistlərin əksəriyyəti gedəcəyi ölkə haqqında yetərli məlumata sahib deyil.',
-            language: 'Dil',
-            language_desc: 'Səyahətçilər ünsiyyət qurmaqda çətinlik çəkir, əsas yerli ifadələr təcrübəni yaxşılaşdırır.',
-            culture: 'Mədəniyyət',
-            culture_desc: 'Turistlər ölkənin mədəniyyəti haqqında məlumatı olmur.',
-            attractions: 'Görməli yerlər',
-            attractions_desc: 'Gəzməli yerlər və onlara yaxın olan digər maraqlı nöqtələr haqqında məlumatları yoxdur.',
-            cuisine: 'Milli Mətbəx',
-            cuisine_desc: 'Turistlər ölkənin milli mətbəxini və yaxşı restoranlarını tanımır.',
+            section_title: 'Alpinistlərin Üzləşdiyi Əsas Problemlər',
+            route: 'Marşrut Planlaması',
+            route_desc: 'Alpinistlərin çoxu gedəcəyi dağ marşrutu haqqında yetərli məlumata sahib deyil.',
+            shelter: 'Sığınacaq və Gecələmə',
+            shelter_desc: 'Marşrut üzərində təhlükəsiz otel və ya düşərgə yerlərini tapmaqda çətinlik çəkirlər.',
+            food: 'Qida və Su',
+            food_desc: 'Yaxınlıqdakı etibarlı restoran və ya su mənbələrini bilmirlər.',
+            attractions: 'Maraqlı Nöqtələr',
+            attractions_desc: 'Zirvəyə gedən yolda və ya ətrafda olan görməli yerlər haqqında məlumatları yoxdur.',
+            safety: 'Təhlükəsizlik',
+            safety_desc: 'Hava şəraiti, marşrutun çətinliyi və təcili yardım məntəqələri barədə məlumatsız olurlar.',
         },
         en: {
-            section_title: 'Problems Faced by Travelers',
-            route: 'Travel Route',
-            route_desc: 'Most tourists do not have enough information about the country they are visiting.',
-            language: 'Language',
-            language_desc: 'Travelers have difficulty communicating; basic local phrases improve the experience.',
-            culture: 'Culture',
-            culture_desc: 'Tourists do not have information about the country\'s culture.',
-            attractions: 'Attractions',
-            attractions_desc: 'They lack information about places to visit and other interesting points nearby.',
-            cuisine: 'National Cuisine',
-            cuisine_desc: 'Tourists are unfamiliar with the national cuisine and good restaurants of the country.',
-        },
-        ru: {
-            section_title: 'Проблемы, с которыми сталкиваются путешественники',
-            route: 'Маршрут путешествия',
-            route_desc: 'Большинство туристов не имеют достаточной информации о стране, которую собираются посетить.',
-            language: 'Язык',
-            language_desc: 'Путешественники испытывают трудности в общении; знание основных местных фраз улучшает опыт.',
-            culture: 'Культура',
-            culture_desc: 'У туристов нет информации о культуре страны.',
-            attractions: 'Достопримечательности',
-            attractions_desc: 'У них нет информации о местах для посещения и других интересных точках поблизости.',
-            cuisine: 'Национальная кухня',
-            cuisine_desc: 'Туристы не знакомы с национальной кухней и хорошими ресторанами страны.',
+            section_title: 'Key Challenges Faced by Climbers',
+            route: 'Route Planning',
+            route_desc: 'Most climbers lack sufficient information about their intended mountain route.',
+            shelter: 'Shelter and Accommodation',
+            shelter_desc: 'They face difficulties in finding safe hotels or campsites along the route.',
+            food: 'Food and Water',
+            food_desc: 'They are unaware of reliable nearby restaurants or water sources.',
+            attractions: 'Points of Interest',
+            attractions_desc: 'They lack information about attractions on the way to the summit or in the vicinity.',
+            safety: 'Safety',
+            safety_desc: 'They are often uninformed about weather conditions, route difficulty, and emergency points.',
         }
     };
 
@@ -71,11 +109,11 @@ function Stats({ lang }: { lang: 'az' | 'en' | 'ru' }) {
     }
     
   const stats = [
-    { icon: Route, percentage: '33.29%', title: content[lang].route, description: content[lang].route_desc },
-    { icon: Languages, percentage: '31.25%', title: content[lang].language, description: content[lang].language_desc },
-    { icon: BookOpen, percentage: '28.67%', title: content[lang].culture, description: content[lang].culture_desc },
-    { icon: MapPinned, percentage: '19.89%', title: content[lang].attractions, description: content[lang].attractions_desc },
-    { icon: UtensilsCrossed, percentage: '14.81%', title: content[lang].cuisine, description: content[lang].cuisine_desc },
+    { icon: Compass, percentage: '33%', title: content[lang].route, description: content[lang].route_desc },
+    { icon: Tent, percentage: '28%', title: content[lang].shelter, description: content[lang].shelter_desc },
+    { icon: UtensilsCrossed, percentage: '19%', title: content[lang].food, description: content[lang].food_desc },
+    { icon: MapPinned, percentage: '15%', title: content[lang].attractions, description: content[lang].attractions_desc },
+    { icon: Compass, percentage: '5%', title: content[lang].safety, description: content[lang].safety_desc },
   ];
 
   return (
@@ -95,7 +133,7 @@ function Stats({ lang }: { lang: 'az' | 'en' | 'ru' }) {
   );
 }
 
-function AvailableCountries({ countries, loading, lang, onCountryClick }: { countries: Country[], loading: boolean, lang: 'az' | 'en' | 'ru', onCountryClick: (href: string) => void }) {
+function AvailableMountains({ mountains, loading, lang, onMountainClick }: { mountains: Mountain[], loading: boolean, lang: 'az' | 'en', onMountainClick: (href: string) => void }) {
   const { isReadingMode, speakText } = useReadingMode();
 
   if (loading) {
@@ -108,14 +146,13 @@ function AvailableCountries({ countries, loading, lang, onCountryClick }: { coun
     );
   }
 
-  if (countries.length === 0) {
-    return null; // Don't show the section if there are no countries
+  if (mountains.length === 0) {
+    return null; 
   }
   
   const t = {
-      az: 'Mövcud Ölkələr',
-      en: 'Available Countries',
-      ru: 'Доступные страны',
+      az: 'Mövcud Dağlar',
+      en: 'Available Mountains',
   };
 
   const handleSpeak = (text: string) => {
@@ -124,9 +161,8 @@ function AvailableCountries({ countries, loading, lang, onCountryClick }: { coun
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
-    onCountryClick(href);
+    onMountainClick(href);
   };
-
 
   return (
     <div>
@@ -134,27 +170,27 @@ function AvailableCountries({ countries, loading, lang, onCountryClick }: { coun
        <Carousel
         opts={{
           align: "start",
-          loop: countries.length > 3,
+          loop: mountains.length > 3,
         }}
         className="w-full max-w-5xl mx-auto"
       >
         <CarouselContent>
-          {countries.map((country) => {
-            const countryName = (lang === 'en' && country.name_en) ? country.name_en : (lang === 'ru' && country.name_ru) ? country.name_ru : country.name;
-            const href = `/${country.slug}`;
+          {mountains.map((mountain) => {
+            const mountainName = (lang === 'en' && mountain.name_en) ? mountain.name_en : mountain.name;
+            const href = `/${mountain.slug}`;
             return (
-            <CarouselItem key={country.id} className="md:basis-1/2 lg:basis-1/3">
+            <CarouselItem key={mountain.id} className="md:basis-1/2 lg:basis-1/3">
               <div className="p-1 h-full">
                 <a href={href} onClick={(e) => handleClick(e, href)}>
                     <Card className="h-48 overflow-hidden relative group transition-transform duration-300 hover:-translate-y-1 hover:scale-[1.02]">
                         <Image
-                            src={country.imageUrl}
-                            alt={countryName}
+                            src={mountain.imageUrl}
+                            alt={mountainName}
                             fill
                             className="object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center p-2">
-                            <h3 className="font-semibold text-center text-2xl text-white">{countryName}</h3>
+                            <h3 className="font-semibold text-center text-2xl text-white">{mountainName}</h3>
                         </div>
                     </Card>
                 </a>
@@ -169,15 +205,14 @@ function AvailableCountries({ countries, loading, lang, onCountryClick }: { coun
   );
 }
 
-function TravelSection({ countries, loading, lang, onCountryClick }: { countries: Country[], loading: boolean, lang: 'az' | 'en' | 'ru', onCountryClick: (href: string) => void }) {
-  const router = useRouter();
+function TravelSection({ mountains, loading, lang, onMountainClick }: { mountains: Mountain[], loading: boolean, lang: 'az' | 'en', onMountainClick: (href: string) => void }) {
   const { isReadingMode, speakText } = useReadingMode();
-  const [selectedCountry, setSelectedCountry] = useState('');
+  const [selectedMountain, setSelectedMountain] = useState<string | undefined>(undefined);
   const [error, setError] = useState('');
 
   const handleGo = () => {
-    if (selectedCountry) {
-      onCountryClick(`/${selectedCountry}`);
+    if (selectedMountain) {
+      onMountainClick(`/${selectedMountain}`);
     } else {
       setError(t.error);
     }
@@ -185,28 +220,20 @@ function TravelSection({ countries, loading, lang, onCountryClick }: { countries
 
   const t = {
     az: {
-        title: 'Səyahətə Başla',
-        placeholder: 'Getmək istədiyiniz ölkəni seçin...',
+        title: 'Zirvəyə Səyahətə Başla',
+        placeholder: 'Fəth etmək istədiyiniz dağı seçin...',
         go: 'Get',
-        error: 'Zəhmət olmasa, getmək istədiyiniz ölkəni seçin.',
-        no_countries_title: 'Hələ Heç Bir Ölkə Əlavə Edilməyib',
-        no_countries_desc: 'Səyahət məlumatlarını görmək üçün admin panelindən yeni bir ölkə əlavə edin.'
+        error: 'Zəhmət olmasa, getmək istədiyiniz dağı seçin.',
+        no_mountains_title: 'Hələ Heç Bir Dağ Əlavə Edilməyib',
+        no_mountains_desc: 'Səyahət məlumatlarını görmək üçün admin panelindən yeni bir dağ əlavə edin.'
     },
     en: {
-        title: 'Start Your Journey',
-        placeholder: 'Select a country to visit...',
+        title: 'Start Your Summit Journey',
+        placeholder: 'Select a mountain to conquer...',
         go: 'Go',
-        error: 'Please select a country you want to visit.',
-        no_countries_title: 'No Countries Added Yet',
-        no_countries_desc: 'Add a new country from the admin panel to see travel information.'
-    },
-    ru: {
-        title: 'Начните свое путешествие',
-        placeholder: 'Выберите страну для посещения...',
-        go: 'Перейти',
-        error: 'Пожалуйста, выберите страну, которую вы хотите посетить.',
-        no_countries_title: 'Страны еще не добавлены',
-        no_countries_desc: 'Добавьте новую страну в админ-панели, чтобы увидеть туристическую информацию.'
+        error: 'Please select a mountain you want to visit.',
+        no_mountains_title: 'No Mountains Added Yet',
+        no_mountains_desc: 'Add a new mountain from the admin panel to see travel information.'
     }
   }[lang];
 
@@ -223,12 +250,12 @@ function TravelSection({ countries, loading, lang, onCountryClick }: { countries
     );
   }
 
-  if (countries.length === 0) {
+  if (mountains.length === 0) {
     return (
-      <Card className="p-8 text-center bg-card/50 border-border/50" onMouseEnter={() => handleSpeak(`${t.no_countries_title}. ${t.no_countries_desc}`)}>
+      <Card className="p-8 text-center bg-card/50 border-border/50" onMouseEnter={() => handleSpeak(`${t.no_mountains_title}. ${t.no_mountains_desc}`)}>
           <Compass className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-          <h3 className="text-xl font-bold">{t.no_countries_title}</h3>
-          <p className="text-muted-foreground mt-2">{t.no_countries_desc}</p>
+          <h3 className="text-xl font-bold">{t.no_mountains_title}</h3>
+          <p className="text-muted-foreground mt-2">{t.no_mountains_desc}</p>
       </Card>
     );
   }
@@ -236,20 +263,20 @@ function TravelSection({ countries, loading, lang, onCountryClick }: { countries
   return (
     <Card className="p-8 bg-card/50 border-border/50">
         <div className="flex items-center gap-4 mb-4" onMouseEnter={() => handleSpeak(t.title)}>
-             <Globe className="h-8 w-8 text-primary" />
+             <MountainIcon className="h-8 w-8 text-primary" />
              <h3 className={cn("text-2xl font-bold", isReadingMode && 'cursor-pointer')}>{t.title}</h3>
         </div>
       <div className="flex flex-col sm:flex-row items-center gap-4">
-        <Select onValueChange={setSelectedCountry}>
+        <Select value={selectedMountain} onValueChange={setSelectedMountain}>
           <SelectTrigger className="w-full">
             <SelectValue placeholder={t.placeholder} />
           </SelectTrigger>
           <SelectContent>
-            {countries.map((country) => {
-              const countryName = (lang === 'en' && country.name_en) ? country.name_en : (lang === 'ru' && country.name_ru) ? country.name_ru : country.name;
+            {mountains.map((mountain) => {
+              const mountainName = (lang === 'en' && mountain.name_en) ? mountain.name_en : mountain.name;
               return (
-              <SelectItem key={country.id} value={country.slug}>
-                {countryName}
+              <SelectItem key={mountain.id} value={mountain.slug}>
+                {mountainName}
               </SelectItem>
             )})}
           </SelectContent>
@@ -263,14 +290,12 @@ function TravelSection({ countries, loading, lang, onCountryClick }: { countries
   );
 }
 
-function CurrencyConverter({ lang, isVisible }: { lang: 'az' | 'en' | 'ru', isVisible: boolean }) {
+function CurrencyConverter({ lang }: { lang: 'az' | 'en' }) {
   const [amount, setAmount] = useState('100');
   const [fromCurrency, setFromCurrency] = useState('AZN');
   const [toCurrency, setToCurrency] = useState('USD');
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { isReadingMode, speakText } = useReadingMode();
-  const converterRef = useRef<HTMLDivElement>(null);
 
   const rates: { [key: string]: number } = {
       USD: 0.59, TRY: 19.53, RUB: 54.28, AED: 2.16, GEL: 1.67, EUR: 0.55, GBP: 0.46, JPY: 92.89, CHF: 0.53,
@@ -284,12 +309,7 @@ function CurrencyConverter({ lang, isVisible }: { lang: 'az' | 'en' | 'ru', isVi
    const t = {
         az: { title: 'Valyuta Konvertoru', amount: 'Məbləğ', from: 'Hansı valyutadan', to: 'Hansı valyutaya', negative_error: 'Mənfi dəyər çevirmək olmaz.' },
         en: { title: 'Currency Converter', amount: 'Amount', from: 'From', to: 'To', negative_error: 'Cannot convert a negative value.' },
-        ru: { title: 'Конвертер валют', amount: 'Сумма', from: 'Из', to: 'В', negative_error: 'Нельзя конвертировать отрицательное значение.' },
     }[lang];
-
-    const handleSpeak = (text: string) => {
-        if (text) speakText(text, lang === 'az' ? 'tr-TR' : `${lang}-${lang.toUpperCase()}`);
-    }
   
   const handleConversion = useCallback(() => {
     const numericAmount = parseFloat(amount);
@@ -327,25 +347,18 @@ function CurrencyConverter({ lang, isVisible }: { lang: 'az' | 'en' | 'ru', isVi
   useEffect(() => {
     handleConversion();
   }, [handleConversion]);
-  
-  useEffect(() => {
-    if (isVisible && converterRef.current) {
-        converterRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }, [isVisible])
 
   const currencyOptions = Object.keys(rates).sort().map(currency => (
     <SelectItem key={currency} value={currency}>{currency}</SelectItem>
   ));
   
-  if (!isVisible) return null;
 
   return (
-    <Card ref={converterRef} id="currency-converter" className="p-8 bg-card/50 border-border/50 scroll-mt-24">
-      <h3 className={cn("mb-4 text-2xl font-bold text-center", isReadingMode && 'cursor-pointer hover:bg-muted/50')} onMouseEnter={() => handleSpeak(t.title)}>{t.title}</h3>
+    <Card className="p-8 bg-card/50 border-border/50">
+      <h3 className="mb-4 text-2xl font-bold text-center">{t.title}</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center relative">
         <div>
-          <label className={cn("text-sm text-muted-foreground", isReadingMode && 'cursor-pointer hover:bg-muted/50')} onMouseEnter={() => handleSpeak(t.amount)}>{t.amount}</label>
+          <label className="text-sm text-muted-foreground">{t.amount}</label>
           <Input 
             placeholder={t.amount}
             type="number"
@@ -354,15 +367,15 @@ function CurrencyConverter({ lang, isVisible }: { lang: 'az' | 'en' | 'ru', isVi
           />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div onMouseEnter={() => handleSpeak(t.from)}>
-              <label className={cn("text-sm text-muted-foreground", isReadingMode && 'cursor-pointer hover:bg-muted/50')}>{t.from}</label>
+            <div>
+              <label className="text-sm text-muted-foreground">{t.from}</label>
               <Select value={fromCurrency} onValueChange={setFromCurrency}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{currencyOptions}</SelectContent>
               </Select>
             </div>
-            <div onMouseEnter={() => handleSpeak(t.to)}>
-              <label className={cn("text-sm text-muted-foreground", isReadingMode && 'cursor-pointer hover:bg-muted/50')}>{t.to}</label>
+            <div>
+              <label className="text-sm text-muted-foreground">{t.to}</label>
               <Select value={toCurrency} onValueChange={setToCurrency}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{currencyOptions}</SelectContent>
@@ -373,9 +386,9 @@ function CurrencyConverter({ lang, isVisible }: { lang: 'az' | 'en' | 'ru', isVi
             <Repeat className="h-4 w-4" />
         </Button>
       </div>
-       {error && <p className={cn("text-destructive text-sm mt-8 text-center font-semibold", isReadingMode && 'cursor-pointer hover:bg-muted/50')} onMouseEnter={() => handleSpeak(error)}>{error}</p>}
+       {error && <p className="text-destructive text-sm mt-8 text-center font-semibold">{error}</p>}
       {result && !error && (
-        <div className={cn("mt-8 text-center text-2xl font-bold text-primary", isReadingMode && 'cursor-pointer hover:bg-muted/50')} onMouseEnter={() => handleSpeak(result)}>
+        <div className="mt-8 text-center text-2xl font-bold text-primary">
             {result}
         </div>
       )}
@@ -384,83 +397,61 @@ function CurrencyConverter({ lang, isVisible }: { lang: 'az' | 'en' | 'ru', isVi
 }
 
 export default function HomePage() {
-  const [countries, setCountries] = useState<Country[]>([]);
+  const [mountains, setMountains] = useState<Mountain[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showConverter, setShowConverter] = useState(false);
   const { toast } = useToast();
   const firestore = useFirestore();
-  const auth = useAuth();
-  const [lang, setLang] = useState<'az' | 'en' | 'ru'>('az');
+  const [lang, setLang] = useState<'az' | 'en'>('az');
   const router = useRouter();
   const { isReadingMode, speakText } = useReadingMode();
   const { triggerAnimation } = useAnimation();
 
   useEffect(() => {
-    const savedLang = localStorage.getItem('app-lang') as 'az' | 'en' | 'ru' | null;
+    const savedLang = localStorage.getItem('app-lang') as 'az' | 'en' | null;
     if (savedLang) {
       setLang(savedLang);
     }
   }, []);
 
-  const handleSetLang = (newLang: 'az' | 'en' | 'ru') => {
+  const handleSetLang = (newLang: 'az' | 'en') => {
     setLang(newLang);
     localStorage.setItem('app-lang', newLang);
   };
   
   useEffect(() => {
-    if (auth && !auth.currentUser) {
-      signInAnonymously(auth).catch((error) => {
-        console.error("Anonymous sign-in failed:", error);
-        toast({
-          variant: "destructive",
-          title: "Authentication Failed",
-          description: "Could not sign in anonymously. Some features may not work.",
-        });
-      });
-    }
-  }, [auth, toast]);
-
-  useEffect(() => {
-    async function getCountries() {
+    async function getMountains() {
       if(!firestore) return;
       setLoading(true);
       try {
-        const countryList = await fetchCountries(firestore);
-        setCountries(countryList);
+        const mountainList = await fetchMountains(firestore);
+        setMountains(mountainList);
       } catch (error) {
-        console.error("Failed to fetch countries:", error);
+        console.error("Failed to fetch mountains:", error);
         toast({
           variant: "destructive",
-          title: "Error fetching countries",
-          description: "Could not load the list of countries.",
+          title: "Error fetching mountains",
+          description: "Could not load the list of mountains.",
         });
       } finally {
         setLoading(false);
       }
     }
-    getCountries();
+    getMountains();
   }, [firestore, toast]);
   
-   useEffect(() => {
-    const handleShowConverter = () => {
-      setShowConverter(true);
-    };
-
-    window.addEventListener('show-converter', handleShowConverter);
-
-    return () => {
-      window.removeEventListener('show-converter', handleShowConverter);
-    };
-  }, []);
-
-  const handleCountryClick = (href: string) => {
-    triggerAnimation({ icon: Globe, onAnimationEnd: () => router.push(href) });
+  const handleMountainClick = (href: string) => {
+    triggerAnimation({ icon: MountainIcon, onAnimationEnd: () => router.push(href) });
   };
 
   const t = {
-      az: { title: 'Dünyanı Kəşf Edin', subtitle: 'Turism Helper ilə səyahət etdiyiniz ölkələr haqqında hər şeyi bir yerdə tapın.' },
-      en: { title: 'Discover the World', subtitle: 'Find everything about the countries you travel to with Turism Helper, all in one place.' },
-      ru: { title: 'Откройте для себя мир', subtitle: 'С Turism Helper вы найдете все о странах, в которые вы путешествуете, в одном месте.' },
+      az: { 
+          title: 'Zirvələri Kəşf Edin', 
+          subtitle: 'Dağ Bələdçisi ilə səyahət etdiyiniz dağlar haqqında hər şeyi bir yerdə tapın.',
+      },
+      en: { 
+          title: 'Discover the Summits', 
+          subtitle: 'Find everything about the mountains you travel to with the Mountain Guide, all in one place.',
+       },
   }[lang];
 
   const handleSpeak = (text: string) => {
@@ -471,6 +462,7 @@ export default function HomePage() {
     <>
       <AppHeader lang={lang} setLang={handleSetLang} />
       <main className="container mx-auto px-4 py-12 space-y-16">
+        <ProfileCompletionAlert lang={lang} />
         <div className={cn("text-center max-w-3xl mx-auto", isReadingMode && 'cursor-pointer hover:bg-muted/50')} onMouseEnter={() => handleSpeak(`${t.title}. ${t.subtitle}`)}>
           <h1 className="text-4xl font-extrabold tracking-tight lg:text-6xl text-primary">
             {t.title}
@@ -482,11 +474,11 @@ export default function HomePage() {
         
         <Stats lang={lang} />
         
-        <AvailableCountries countries={countries} loading={loading} lang={lang} onCountryClick={handleCountryClick} />
+        <AvailableMountains mountains={mountains} loading={loading} lang={lang} onMountainClick={handleMountainClick} />
 
-        <TravelSection countries={countries} loading={loading} lang={lang} onCountryClick={handleCountryClick} />
+        <TravelSection mountains={mountains} loading={loading} lang={lang} onMountainClick={handleMountainClick} />
 
-        <CurrencyConverter lang={lang} isVisible={showConverter} />
+        <CurrencyConverter lang={lang} />
       </main>
     </>
   );

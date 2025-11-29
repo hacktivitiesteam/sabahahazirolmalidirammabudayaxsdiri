@@ -1,49 +1,44 @@
 'use client';
 import { z } from 'zod';
 
-export type Country = {
+export type Mountain = {
   id: string;
   name: string;
   name_en?: string;
-  name_ru?: string;
   slug: string;
   imageUrl: string;
   description: string;
   description_en?: string;
-  description_ru?: string;
+  height?: number;
+  bestSeason?: string;
+  difficulty?: 'Asan' | 'Orta' | 'Çətin' | 'Ekstremal';
+  latitude?: number;
+  longitude?: number;
+  temperature?: string;
 };
 
-export type InfoCategory = 'hotels' | 'restaurants' | 'attractions' | 'essentials' | 'culture' | 'useful_words' | 'cuisine' | 'hospitals';
+export type InfoCategory = 'hotels' | 'restaurants' | 'attractions' | 'cuisine';
 
 export type InfoItem = {
   id: string;
-  countryId: string;
-  countrySlug: string;
+  mountainId: string;
+  mountainSlug: string;
   category: InfoCategory;
   
   name: string; 
   name_en?: string;
-  name_ru?: string;
   
   description: string;
   description_en?: string;
-  description_ru?: string;
 
   imageUrl?: string;
   rating?: number;
   price?: string;
-
-  phrase?: string; 
-  phrase_en?: string;
-  phrase_ru?: string;
-  translation?: string; 
-  language?: string; 
   
   googleMapsUrl?: string;
   
   ingredients?: string; 
   ingredients_en?: string;
-  ingredients_ru?: string;
   
   menu?: string; 
   address?: string; 
@@ -58,7 +53,7 @@ export type Reservation = {
   id: string;
   itemId: string;
   itemName: string;
-  countrySlug?: string;
+  mountainSlug?: string;
   userName: string;
   email: string;
   date: string;
@@ -77,7 +72,6 @@ export type Feedback = {
   createdAt: any;
 };
 
-
 export const TtsInputSchema = z.object({
   text: z.string().describe('The text to be converted to speech.'),
   languageCode: z.string().describe('The language of the text (e.g., "az-AZ", "en-US").'),
@@ -90,3 +84,21 @@ export const TtsOutputSchema = z.object({
 });
 
 export type TtsOutput = z.infer<typeof TtsOutputSchema>;
+
+export const UserProfileSchema = z.object({
+  email: z.string().email(),
+  emergencyContactName: z.string(),
+  emergencyContactPhone: z.string(),
+  name: z.string().optional(),
+  gender: z.enum(['Male', 'Female', 'Other']).optional(),
+  age: z.number().optional(),
+  family: z.number().optional(),
+  region: z.string().optional(),
+  trips_per_year: z.number().optional(),
+  avg_budget_per_year: z.number().optional(),
+  favorite_destination: z.string().optional(),
+  vacation_type: z.string().optional(),
+  travel_interest: z.number().optional(),
+});
+
+export type UserProfile = z.infer<typeof UserProfileSchema>;
