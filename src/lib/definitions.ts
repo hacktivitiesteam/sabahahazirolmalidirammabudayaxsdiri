@@ -87,18 +87,39 @@ export type TtsOutput = z.infer<typeof TtsOutputSchema>;
 
 export const UserProfileSchema = z.object({
   email: z.string().email(),
+  role: z.enum(['user', 'agent', 'admin']),
   emergencyContactName: z.string(),
   emergencyContactPhone: z.string(),
   name: z.string().optional(),
   gender: z.enum(['Male', 'Female', 'Other']).optional(),
   age: z.number().optional(),
   family: z.number().optional(),
-  region: z.string().optional(),
-  trips_per_year: z.number().optional(),
-  avg_budget_per_year: z.number().optional(),
-  favorite_destination: z.string().optional(),
-  vacation_type: z.string().optional(),
-  travel_interest: z.number().optional(),
 });
 
 export type UserProfile = z.infer<typeof UserProfileSchema>;
+
+export type Company = {
+    id: string;
+    userId: string;
+    email: string;
+    companyName: string;
+    phone: string;
+    address: string;
+    licenseNumber: string;
+    description?: string;
+    status: 'pending' | 'active' | 'rejected';
+    createdAt: any;
+}
+
+export type Tour = {
+    id: string;
+    agentId: string;
+    name: string;
+    country: string;
+    description: string;
+    imageUrl: string;
+    durationHours: number;
+    price: number;
+    hasCoupon: boolean;
+    createdAt: any;
+}

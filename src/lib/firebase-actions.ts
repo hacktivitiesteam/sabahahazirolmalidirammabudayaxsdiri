@@ -14,25 +14,98 @@ import {
   serverTimestamp,
   Firestore,
   setDoc,
+  writeBatch,
 } from 'firebase/firestore';
-import type { Mountain, InfoItem, Reservation, InfoCategory, Feedback, UserProfile } from './definitions';
+import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
+import type { Mountain, InfoItem, Reservation, InfoCategory, Feedback, UserProfile, Company, Tour } from './definitions';
 import { slugify } from './utils';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-// --- User Profile Actions ---
+// --- User & Agent Creation ---
 
-export async function createUserProfile(db: Firestore, userId: string, data: UserProfile) {
+async function createAuthUser(email: string, password: string): Promise<string> {
+    const auth = getAuth();
+    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    return userCredential.user.uid;
+}
+
+export async function createUserProfile(db: Firestore, data: Omit<UserProfile, 'email'> & { email: string; password?: string; }) {
+    if (!data.password) throw new Error("Password is required to create a user.");
+    const userId = await createAuthUser(data.email, data.password);
     const userDocRef = doc(db, 'users', userId);
-    await setDoc(userDocRef, data).catch(error => {
+    
+    const profileData: UserProfile = {
+        email: data.email,
+        role: 'user',
+        emergencyContactName: data.emergencyContactName,
+        emergencyContactPhone: data.emergencyContactPhone,
+        name: data.name,
+        gender: data.gender,
+        age: data.age,
+        family: data.family,
+    };
+
+    // Remove undefined fields
+    Object.keys(profileData).forEach(key => {
+        const k = key as keyof UserProfile;
+        if(profileData[k] === undefined) delete profileData[k];
+    });
+
+    await setDoc(userDocRef, profileData).catch(error => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: userDocRef.path,
             operation: 'create',
-            requestResourceData: data,
+            requestResourceData: profileData,
         }));
         throw error;
     });
 }
+
+export async function createAgentProfile(db: Firestore, data: Omit<Company, 'id' | 'userId' | 'status' | 'createdAt'> & { password?: string }) {
+    if (!data.password) throw new Error("Password is required to create an agent.");
+    const userId = await createAuthUser(data.email, data.password);
+
+    const batch = writeBatch(db);
+
+    // 1. Create user profile
+    const userDocRef = doc(db, 'users', userId);
+    const userProfileData: UserProfile = {
+        email: data.email,
+        role: 'agent',
+        name: data.companyName,
+        emergencyContactName: 'N/A',
+        emergencyContactPhone: 'N/A'
+    };
+    batch.set(userDocRef, userProfileData);
+
+    // 2. Create company profile
+    const companyDocRef = doc(collection(db, 'companies'));
+    const companyData: Omit<Company, 'id'> = {
+        userId: userId,
+        email: data.email,
+        companyName: data.companyName,
+        phone: data.phone,
+        address: data.address,
+        licenseNumber: data.licenseNumber,
+        description: data.description || '',
+        status: 'pending',
+        createdAt: serverTimestamp(),
+    };
+    batch.set(companyDocRef, companyData);
+
+    await batch.commit().catch(error => {
+         errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: `batch write for user ${userId}`,
+            operation: 'create',
+            requestResourceData: { userProfileData, companyData }
+        }));
+        throw error;
+    });
+}
+
+
+// --- User Profile Actions ---
 
 export async function updateUserProfile(db: Firestore, userId: string, data: Partial<UserProfile>) {
     const userDocRef = doc(db, 'users', userId);
@@ -265,5 +338,70 @@ export async function getFeedback(db: Firestore): Promise<Feedback[]> {
         ...data,
         createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : null,
       } as Feedback;
+    });
+}
+
+// --- Company Actions ---
+export async function getCompanies(db: Firestore): Promise<Company[]> {
+    const companiesCol = collection(db, 'companies');
+    const q = query(companiesCol, orderBy('createdAt', 'desc'));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : null,
+      } as Company;
+    });
+}
+
+export async function approveCompany(db: Firestore, companyId: string): Promise<void> {
+    const companyDocRef = doc(db, 'companies', companyId);
+    await updateDoc(companyDocRef, { status: 'active' }).catch(error => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: companyDocRef.path,
+            operation: 'update',
+            requestResourceData: { status: 'active' },
+        }));
+        throw error;
+    });
+}
+
+
+// --- Tour Actions ---
+export async function createOrUpdateTour(db: Firestore, agentId: string, tour: Omit<Tour, 'id' | 'agentId' | 'createdAt'>, id?: string): Promise<void> {
+  const tourData: Omit<Tour, 'id' | 'createdAt'> = {
+    ...tour,
+    agentId,
+  };
+
+  if (id) {
+    const tourDoc = doc(db, 'tours', id);
+    await updateDoc(tourDoc, tourData).catch(error => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: tourDoc.path, operation: 'update', requestResourceData: tourData }));
+        throw error;
+    });
+  } else {
+    const toursCol = collection(db, 'tours');
+    await addDoc(toursCol, { ...tourData, createdAt: serverTimestamp() }).catch(error => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: toursCol.path, operation: 'create', requestResourceData: tourData }));
+        throw error;
+    });
+  }
+}
+
+export async function fetchToursForAgent(db: Firestore, agentId: string): Promise<Tour[]> {
+    const toursCol = collection(db, 'tours');
+    const q = query(toursCol, where('agentId', '==', agentId), orderBy('createdAt', 'desc'));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Tour));
+}
+
+export async function deleteTour(db: Firestore, id: string): Promise<void> {
+    const tourDoc = doc(db, 'tours', id);
+    await deleteDoc(tourDoc).catch(error => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: tourDoc.path, operation: 'delete' }));
+        throw error;
     });
 }
