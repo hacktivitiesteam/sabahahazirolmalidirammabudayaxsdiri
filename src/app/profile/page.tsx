@@ -119,7 +119,7 @@ function CouponsTab({ onClaim }: { onClaim: (points: number) => void }) {
             const userCoupons = await getCouponsForUser(firestore, user.uid);
             setCoupons(userCoupons);
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Xəta', description: 'Kuponları yükləmək olmadı.' });
+            console.error("Failed to load coupons:", error);
         } finally {
             setLoading(false);
         }
