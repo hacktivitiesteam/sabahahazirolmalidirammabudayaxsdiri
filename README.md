@@ -1,14 +1,14 @@
-# Turism Helper
+# Zirvəyə
 
-"Turism Helper" səyahətçilər üçün hazırlanmış hərtərəfli bir rəqəmsal bələdçidir. Bu tətbiq, turistlərin ziyarət etdikləri ölkələr haqqında bütün zəruri məlumatları – otellər, restoranlar, görməli yerlər, milli mətbəx və mədəniyyət ipucları kimi – tək bir platformada cəmləşdirir. Layihə, səyahət təcrübəsini sadələşdirərək hər kəs üçün daha zövqlü və problemsiz etməyi hədəfləyir.
+"Zirvəyə" səyahətçilər üçün hazırlanmış hərtərəfli bir rəqəmsal bələdçidir. Bu tətbiq, turistlərin ziyarət etdikləri ölkələr haqqında bütün zəruri məlumatları – otellər, restoranlar, görməli yerlər, milli mətbəx və mədəniyyət ipucları kimi – tək bir platformada cəmləşdirir. Layihə, səyahət təcrübəsini sadələşdirərək hər kəs üçün daha zövqlü və problemsiz etməyi hədəfləyir.
 
 ## İdeyanın Yaranması
 
-Layihənin ideyası, müasir səyahətçinin üzləşdiyi real problemlərdən doğub. Təsəvvür edin: yeni bir ölkəyə səfər edirsiniz və vaxtınız məhduddur. Otel rezervasiyası üçün bir tətbiq, restoran tapmaq üçün başqa bir platforma, görməli yerlər haqqında məlumat üçün isə saysız-hesabsız veb-sayt arasında itib-batırsınız. Üstəlik, yerli valyutanı hesablamaq və sadə bir "salam" demək üçün belə fərqli alətlərə ehtiyac duyulur. Bu pərakəndəlik və məlumat çoxluğu səyahətin həyəcanını azaldır, stressi isə artırır. "Turism Helper" məhz bu boşluğu doldurmaq üçün yaradılıb – səyahət üçün lazım olan hər şeyi bir araya gətirən vahid, rahat və etibarlı bir rəqəmsal köməkçi.
+Layihənin ideyası, müasir səyahətçinin üzləşdiyi real problemlərdən doğub. Təsəvvür edin: yeni bir ölkəyə səfər edirsiniz və vaxtınız məhduddur. Otel rezervasiyası üçün bir tətbiq, restoran tapmaq üçün başqa bir platforma, görməli yerlər haqqında məlumat üçün isə saysız-hesabsız veb-sayt arasında itib-batırsınız. Üstəlik, yerli valyutanı hesablamaq və sadə bir "salam" demək üçün belə fərqli alətlərə ehtiyac duyulur. Bu pərakəndəlik və məlumat çoxluğu səyahətin həyəcanını azaldır, stressi isə artırır. "Zirvəyə" məhz bu boşluğu doldurmaq üçün yaradılıb – səyahət üçün lazım olan hər şeyi bir araya gətirən vahid, rahat və etibarlı bir rəqəmsal köməkçi.
 
 ## Layihənin həll etdiyi problem
 
-Səyahət edərkən turistlər çox vaxt otel, restoran, görməli yerlər və yerli mədəniyyət haqqında məlumatları fərqli-fərqli mənbələrdən (tətbiqlər, veb-saytlar, kitabçalar) axtarmaq məcburiyyətində qalırlar. Bu, həm vaxt itkisinə, həm də məlumatların pərakəndə və natamam olmasına gətirib çıxarır. "Turism Helper" bu problemi bütün zəruri məlumatları vahid, rahat və interaktiv bir platformada birləşdirərək həll edir.
+Səyahət edərkən turistlər çox vaxt otel, restoran, görməli yerlər və yerli mədəniyyət haqqında məlumatları fərqli-fərqli mənbələrdən (tətbiqlər, veb-saytlar, kitabçalar) axtarmaq məcburiyyətində qalırlar. Bu, həm vaxt itkisinə, həm də məlumatların pərakəndə və natamam olmasına gətirib çıxarır. "Zirvəyə" bu problemi bütün zəruri məlumatları vahid, rahat və interaktiv bir platformada birləşdirərək həll edir.
 
 ## Layihənin məqsədi
 
@@ -52,14 +52,14 @@ Admin, xüsusi `/admin` səhifəsindən giriş edərək tətbiqin bütün məzmu
 
 **Hipotez 1:** Əgər turistlər bütün zəruri səyahət məlumatlarını (otellər, restoranlar, görməli yerlər, faydalı ifadələr) vahid, rahat və asan istifadə olunan bir tətbiqdə əldə edə bilsələr, onların səyahət təcrübəsi daha az stresli, səmərəli və zəngin olar.
 
-**Hipotez 2:** Əgər tətbiq sadəcə məlumat verməklə kifayətlənməyib, həm də valyuta konvertoru və birbaşa rezervasiya kimi praktik alətlər təqdim edərsə, istifadəçinin tətbiqə olan bağlılığı artar və bu, "Turism Helper"-i sadəcə bir məlumat mənbəyi yox, əvəzolunmaz bir səyahət yoldaşına çevirər.
+**Hipotez 2:** Əgər tətbiq sadəcə məlumat verməklə kifayətlənməyib, həm də valyuta konvertoru və birbaşa rezervasiya kimi praktik alətlər təqdim edərsə, istifadəçinin tətbiqə olan bağlılığı artar və bu, "Zirvəyə"-ni sadəcə bir məlumat mənbəyi yox, əvəzolunmaz bir səyahət yoldaşına çevirər.
 
 **Bu hipotezləri dəstəkləyən statistik məlumatlar:**
 *   **Məlumat əskikliyi (60%):** Turistlərin əksəriyyəti səyahət etdikləri ölkə haqqında məlumatları fərqli mənbələrdən axtararkən vaxt itirir və natamam məlumatlarla qarşılaşır. Tətbiqimiz bu problemi həll edərək bütün məlumatları bir yerdə toplayır.
 *   **Dil Baryeri (45%):** Səyahətçilər çox vaxt ünsiyyət qurmaqda çətinlik çəkir. Tətbiqdəki tələffüz funksiyalı faydalı ifadələr bölməsi bu baryeri azaltmağa kömək edir.
 *   **Mətbəx və Restoranlar (70%):** Turistlərin əksəriyyəti yerli mətbəxi və keyfiyyətli restoranları tanımır. Tətbiqimiz bu sahədə detallı bələdçilik edərək səyahətçilərə unikal qastro-təcrübə yaşadacaq.
 
-Bu statistikalar göstərir ki, "Turism Helper" tətbiqinin təklif etdiyi həllər səyahətçilərin qarşılaşdığı real problemləri hədəf alır və onların səyahət təcrübəsini əhəmiyyətli dərəcədə yaxşılaşdırmaq potensialına malikdir.
+Bu statistikalar göstərir ki, "Zirvəyə" tətbiqinin təklif etdiyi həllər səyahətçilərin qarşılaşdığı real problemləri hədəf alır və onların səyahət təcrübəsini əhəmiyyətli dərəcədə yaxşılaşdırmaq potensialına malikdir.
 
 ## Statistik Məlumatlar Üçün Referanslar
 

@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Globe, UserPlus, Loader2 } from 'lucide-react';
+import { Mountain, UserPlus, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore } from '@/firebase';
@@ -79,7 +79,7 @@ function RegisterUserForm() {
       <Card className="w-full max-w-lg">
         <CardHeader className="text-center">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <Globe className="h-8 w-8" />
+                <Mountain className="h-8 w-8" />
             </div>
           <CardTitle className="text-2xl">Hesab Yarat</CardTitle>
           <CardDescription>Səyahət təcrübənizi fərdiləşdirmək üçün bizə qoşulun</CardDescription>

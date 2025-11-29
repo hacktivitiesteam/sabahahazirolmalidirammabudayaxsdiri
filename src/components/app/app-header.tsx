@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Button } from '../ui/button';
-import { Globe, Languages, Check, Headset, Ear, PenSquare, Moon, Sun, Laptop, Menu, LogIn, UserPlus, User as UserIcon } from 'lucide-react';
+import { Mountain, Languages, Check, Headset, Ear, PenSquare, Moon, Sun, Laptop, Menu, LogIn, UserPlus, User as UserIcon } from 'lucide-react';
 import ContactUs from './contact-us';
 import {
   DropdownMenu,
@@ -231,9 +231,9 @@ const AppHeader = ({ isAdmin = false, lang, setLang }: AppHeaderProps) => {
     <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
         <Link href={isAdmin ? "/admin" : "/home"} className="flex items-center gap-2">
-          <Globe className="h-8 w-8 text-primary" />
+          <Mountain className="h-8 w-8 text-primary" />
           <div>
-            <span className="text-lg font-bold">Turism Helper</span>
+            <span className="text-lg font-bold">Zirvəyə</span>
             <p className="text-xs text-muted-foreground -mt-1">by Hacktivities</p>
           </div>
         </Link>

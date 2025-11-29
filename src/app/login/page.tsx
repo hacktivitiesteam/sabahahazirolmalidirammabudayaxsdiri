@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Globe, LogIn, Loader2 } from 'lucide-react';
+import { Mountain, LogIn, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -65,7 +65,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <Globe className="h-8 w-8" />
+                <Mountain className="h-8 w-8" />
             </div>
           <CardTitle className="text-2xl">Xoş Gəlmisiniz!</CardTitle>
           <CardDescription>Davam etmək üçün hesabınıza daxil olun</CardDescription>
