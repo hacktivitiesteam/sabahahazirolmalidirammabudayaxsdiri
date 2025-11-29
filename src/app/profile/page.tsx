@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2, User as UserIcon, Ticket, Gift, Users, Copy, Wallet, GiftIcon } from 'lucide-react';
 import AppHeader from '@/components/app/app-header';
 import { Skeleton } from '@/components/ui/skeleton';
+import { increment } from 'firebase/firestore';
 
 type Lang = 'az' | 'en';
 
@@ -59,10 +60,10 @@ function ProfileForm({ profileData, onProfileUpdate }: { profileData: UserProfil
                         )} />
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <FormField control={form.control} name="emergencyContactName" render={({ field }) => (
-                                <FormItem><FormLabel>Təcili Əlaqə (Ad)</FormLabel><FormControl><Input {...field} value={field.value || ''}/></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Təcili Əlaqə (Ad) <span className="text-destructive">*</span></FormLabel><FormControl><Input {...field} value={field.value || ''}/></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name="emergencyContactPhone" render={({ field }) => (
-                                <FormItem><FormLabel>Təcili Əlaqə (Telefon)</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Təcili Əlaqə (Telefon) <span className="text-destructive">*</span></FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
                             )} />
                         </div>
                     </CardContent>
@@ -177,14 +178,28 @@ function CouponsTab({ onClaim }: { onClaim: (points: number) => void }) {
     );
 }
 
-function TasksTab() {
+function TasksTab({ onTaskComplete }: { onTaskComplete: () => void }) {
     const { user } = useUser();
+    const firestore = useFirestore();
     const { toast } = useToast();
     const referralLink = user ? `${window.location.origin}/register/user?ref=${user.uid}` : '';
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const copyToClipboard = () => {
-        navigator.clipboard.writeText(referralLink);
-        toast({ title: "Link Kopyalandı!", description: "Dəvət linkini dostlarınızla paylaşın." });
+    const copyToClipboard = async () => {
+        if (!user || !firestore) return;
+        setIsSubmitting(true);
+        try {
+            await updateUserProfile(firestore, user.uid, {
+                balance: increment(50)
+            });
+            navigator.clipboard.writeText(referralLink);
+            toast({ title: "Təbriklər!", description: "Link kopyalandı və balansınıza 50 xal əlavə olundu." });
+            onTaskComplete();
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Xəta', description: 'Xal əlavə edilərkən xəta baş verdi.' });
+        } finally {
+            setIsSubmitting(false);
+        }
     }
 
     return (
@@ -198,10 +213,10 @@ function TasksTab() {
                     <div className="flex flex-col md:flex-row md:items-center md:justify-between">
                          <div>
                             <h4 className="font-semibold text-lg">Dostunu Dəvət Et</h4>
-                            <p className="text-muted-foreground mt-1">Bu link ilə qeydiyyatdan keçən hər dosta görə <span className="font-bold text-primary">50 XAL</span> qazanın!</p>
+                            <p className="text-muted-foreground mt-1">Bu linki kopyalaraq <span className="font-bold text-primary">50 XAL</span> qazanın!</p>
                         </div>
-                         <Button onClick={copyToClipboard} className="mt-4 md:mt-0">
-                            <Copy className="mr-2 h-4 w-4" />
+                         <Button onClick={copyToClipboard} className="mt-4 md:mt-0" disabled={isSubmitting}>
+                            {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Copy className="mr-2 h-4 w-4" />}
                             Linki Kopyala
                         </Button>
                     </div>
@@ -282,7 +297,7 @@ function ProfilePageContents() {
                             <CouponsTab onClaim={handleBalanceUpdate} />
                         </TabsContent>
                         <TabsContent value="tasks" className="mt-6">
-                            <TasksTab />
+                            <TasksTab onTaskComplete={handleBalanceUpdate} />
                         </TabsContent>
                     </Tabs>
                 </div>

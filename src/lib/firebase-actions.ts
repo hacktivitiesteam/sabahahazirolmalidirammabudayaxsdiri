@@ -48,7 +48,6 @@ export async function createUserProfile(db: Firestore, data: Omit<UserProfile, '
         gender: data.gender,
         age: data.age,
         family: data.family,
-        referredBy: data.referredBy,
     };
 
     // Add welcome coupon
@@ -63,12 +62,6 @@ export async function createUserProfile(db: Firestore, data: Omit<UserProfile, '
     };
     batch.set(welcomeCouponRef, welcomeCoupon);
 
-    // If referred, give points to referrer
-    if (data.referredBy) {
-        const referrerRef = doc(db, 'users', data.referredBy);
-        batch.update(referrerRef, { balance: increment(50) });
-    }
-    
     Object.keys(profileData).forEach(key => {
         const k = key as keyof UserProfile;
         if(profileData[k] === undefined) delete profileData[k];
@@ -132,7 +125,7 @@ export async function createAgentProfile(db: Firestore, data: Omit<Company, 'id'
 
 // --- User Profile Actions ---
 
-export async function updateUserProfile(db: Firestore, userId: string, data: Partial<UserProfile>) {
+export async function updateUserProfile(db: Firestore, userId: string, data: Partial<UserProfile | { balance: any }>) {
     const userDocRef = doc(db, 'users', userId);
     await updateDoc(userDocRef, data).catch(error => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
