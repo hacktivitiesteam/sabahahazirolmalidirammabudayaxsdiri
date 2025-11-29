@@ -109,3 +109,4 @@ Layihənin hazırlanması zamanı müasir və effektiv veb texnologiyalardan ist
 # sadiq_bey_ui_ux
 # sadiq_bey_ui_ux
 # sadiq_bey_ui_ux
+# sabahahazirolmalidirammabudayaxsdiri
