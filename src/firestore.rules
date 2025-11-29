@@ -31,7 +31,7 @@ service cloud.firestore {
     }
     
     match /users/{userId} {
-      allow read, update, delete: if isOwner(userId);
+      allow read, update, delete: if isOwner(userId) || isAdmin();
       allow create: if request.auth != null; // Anyone can create their own user doc
     }
     
@@ -39,6 +39,13 @@ service cloud.firestore {
         allow read: if true;
         // Agents can create/update/delete their own tours
         allow create, update, delete: if isAgent() && isTourOwner(resource.data.agentId);
+    }
+    
+    match /coupons/{couponId} {
+        allow read: if isOwner(resource.data.userId);
+        allow create: if isAgent() || isAdmin(); // Only backend/admin can create coupons
+        allow update: if isOwner(resource.data.userId); // User can update (claim) their own coupon
+        allow delete: if false;
     }
     
 

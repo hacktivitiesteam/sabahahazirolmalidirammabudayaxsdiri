@@ -5,8 +5,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSearchParams } from 'next/navigation';
 import { useAuth, useFirestore, useUser } from '@/firebase';
-import { getUserProfile, updateUserProfile } from '@/lib/firebase-actions';
-import { UserProfile, UserProfileSchema } from '@/lib/definitions';
+import { getUserProfile, updateUserProfile, getCouponsForUser, claimCoupon } from '@/lib/firebase-actions';
+import { UserProfile, UserProfileSchema, Coupon } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,57 +14,35 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, User as UserIcon, Ticket, Gift, Users, Copy } from 'lucide-react';
+import { Loader2, User as UserIcon, Ticket, Gift, Users, Copy, Wallet, GiftIcon } from 'lucide-react';
 import AppHeader from '@/components/app/app-header';
 import { Skeleton } from '@/components/ui/skeleton';
 
 type Lang = 'az' | 'en';
 
-function ProfileForm() {
+function ProfileForm({ profileData, onProfileUpdate }: { profileData: UserProfile, onProfileUpdate: () => void }) {
     const { user } = useUser();
     const firestore = useFirestore();
     const { toast } = useToast();
-    const [loading, setLoading] = useState(true);
 
     const form = useForm<UserProfile>({
         resolver: zodResolver(UserProfileSchema),
-        defaultValues: {},
+        defaultValues: profileData,
     });
 
-    useEffect(() => {
-        if (user && firestore) {
-            setLoading(true);
-            getUserProfile(firestore, user.uid).then(profile => {
-                if (profile) {
-                    form.reset(profile);
-                } else {
-                    // Pre-fill email if profile is new
-                    form.reset({ email: user.email || undefined });
-                }
-                setLoading(false);
-            });
-        }
-    }, [user, firestore, form]);
+     useEffect(() => {
+        form.reset(profileData);
+    }, [profileData, form]);
     
     async function onSubmit(values: UserProfile) {
         if (!user || !firestore) return;
         try {
             await updateUserProfile(firestore, user.uid, values);
+            onProfileUpdate(); // Callback to refresh parent state
             toast({ title: "Uğurlu!", description: "Profil məlumatlarınız yeniləndi." });
         } catch (error: any) {
             toast({ variant: 'destructive', title: 'Xəta', description: error.message });
         }
-    }
-
-    if (loading) {
-        return (
-            <div className="space-y-6">
-                <Skeleton className="h-10 w-1/3" />
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-            </div>
-        )
     }
 
     return (
@@ -126,12 +104,46 @@ function ProfileForm() {
     );
 }
 
-function CouponsTab() {
-    // This is mock data. In a real app, you would fetch this from Firestore.
-    const coupons = [
-        { id: '1', code: 'WELCOME10', description: 'İlk qeydiyyat üçün 10 XAL hədiyyə!', type: 'welcome' },
-    ];
-    
+function CouponsTab({ onClaim }: { onClaim: (points: number) => void }) {
+    const { user } = useUser();
+    const firestore = useFirestore();
+    const { toast } = useToast();
+    const [coupons, setCoupons] = useState<Coupon[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    const loadCoupons = async () => {
+        if (!user || !firestore) return;
+        setLoading(true);
+        try {
+            const userCoupons = await getCouponsForUser(firestore, user.uid);
+            setCoupons(userCoupons);
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Xəta', description: 'Kuponları yükləmək olmadı.' });
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        loadCoupons();
+    }, [user, firestore]);
+
+    const handleClaim = async (coupon: Coupon) => {
+        if (!user || !firestore || coupon.isUsed) return;
+        try {
+            await claimCoupon(firestore, user.uid, coupon.id);
+            toast({ title: "Uğurlu!", description: `${coupon.points} xal balansınıza əlavə olundu!` });
+            onClaim(coupon.points);
+            loadCoupons(); // Refresh the coupon list
+        } catch (error: any) {
+            toast({ variant: 'destructive', title: 'Xəta', description: error.message });
+        }
+    };
+
+    if (loading) {
+        return <Skeleton className="h-48 w-full" />
+    }
+
     return (
         <Card>
             <CardHeader>
@@ -147,7 +159,9 @@ function CouponsTab() {
                                     <p className="font-semibold text-primary">{coupon.code}</p>
                                     <p className="text-sm text-muted-foreground">{coupon.description}</p>
                                 </div>
-                                <Gift className="h-8 w-8 text-primary" />
+                                <Button size="icon" onClick={() => handleClaim(coupon)} disabled={coupon.isUsed} aria-label="Kuponu aktivləşdir">
+                                    <GiftIcon className={coupon.isUsed ? 'fill-current' : ''} />
+                                </Button>
                              </div>
                         ))}
                     </div>
@@ -198,24 +212,57 @@ function TasksTab() {
     )
 }
 
-
 function ProfilePageContents() {
+    const { user } = useUser();
+    const firestore = useFirestore();
     const searchParams = useSearchParams();
     const tab = searchParams.get('tab') || 'profile';
     const [lang, setLang] = useState<Lang>('az');
+    const [profile, setProfile] = useState<UserProfile | null>(null);
+    const [loading, setLoading] = useState(true);
 
+    const fetchProfile = async () => {
+        if (user && firestore) {
+            setLoading(true);
+            const profileData = await getUserProfile(firestore, user.uid);
+            if (profileData) {
+                setProfile(profileData);
+            }
+            setLoading(false);
+        }
+    };
+    
     useEffect(() => {
         const savedLang = localStorage.getItem('app-lang') as Lang | null;
         if (savedLang) {
             setLang(savedLang);
         }
-    }, []);
+        fetchProfile();
+    }, [user, firestore]);
+    
+    const handleBalanceUpdate = () => {
+        fetchProfile();
+    };
+
+    if (loading) {
+        return <ProfilePageFallback />;
+    }
 
     return (
         <>
             <AppHeader lang={lang} setLang={setLang} />
             <main className="container mx-auto px-4 py-8">
                 <div className="max-w-4xl mx-auto">
+                    <Card className="mb-8">
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <CardTitle>Mənim Balansım</CardTitle>
+                            <Wallet className="h-6 w-6 text-primary" />
+                        </CardHeader>
+                        <CardContent>
+                            <p className="text-4xl font-bold">{profile?.balance || 0} <span className="text-lg font-normal text-muted-foreground">XAL</span></p>
+                        </CardContent>
+                    </Card>
+
                     <Tabs defaultValue={tab} className="w-full">
                         <TabsList className="grid w-full grid-cols-3">
                             <TabsTrigger value="profile">
@@ -229,10 +276,10 @@ function ProfilePageContents() {
                             </TabsTrigger>
                         </TabsList>
                         <TabsContent value="profile" className="mt-6">
-                            <ProfileForm />
+                            {profile ? <ProfileForm profileData={profile} onProfileUpdate={handleBalanceUpdate} /> : <Skeleton className="h-96 w-full" />}
                         </TabsContent>
                         <TabsContent value="coupons" className="mt-6">
-                            <CouponsTab />
+                            <CouponsTab onClaim={handleBalanceUpdate} />
                         </TabsContent>
                         <TabsContent value="tasks" className="mt-6">
                             <TasksTab />
@@ -248,6 +295,7 @@ function ProfilePageFallback() {
     return (
         <div className="container mx-auto px-4 py-8">
              <div className="max-w-4xl mx-auto space-y-8">
+                <Skeleton className="h-24 w-full" />
                 <Skeleton className="h-10 w-full" />
                 <Skeleton className="h-96 w-full" />
              </div>

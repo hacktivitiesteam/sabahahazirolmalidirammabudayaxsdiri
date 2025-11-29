@@ -15,9 +15,10 @@ import {
   Firestore,
   setDoc,
   writeBatch,
+  increment,
 } from 'firebase/firestore';
 import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
-import type { Mountain, InfoItem, Reservation, InfoCategory, Feedback, UserProfile, Company, Tour } from './definitions';
+import type { Mountain, InfoItem, Reservation, InfoCategory, Feedback, UserProfile, Company, Tour, Coupon } from './definitions';
 import { slugify } from './utils';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -30,29 +31,52 @@ async function createAuthUser(email: string, password: string): Promise<string> 
     return userCredential.user.uid;
 }
 
-export async function createUserProfile(db: Firestore, data: Omit<UserProfile, 'email'> & { email: string; password?: string; }) {
+export async function createUserProfile(db: Firestore, data: Omit<UserProfile, 'email' | 'balance'> & { email: string; password?: string; referredBy?: string }) {
     if (!data.password) throw new Error("Password is required to create a user.");
     const userId = await createAuthUser(data.email, data.password);
+
+    const batch = writeBatch(db);
     const userDocRef = doc(db, 'users', userId);
     
     const profileData: UserProfile = {
         email: data.email,
         role: 'user',
+        balance: 0,
         emergencyContactName: data.emergencyContactName,
         emergencyContactPhone: data.emergencyContactPhone,
         name: data.name,
         gender: data.gender,
         age: data.age,
         family: data.family,
+        referredBy: data.referredBy,
     };
 
-    // Remove undefined fields
+    // Add welcome coupon
+    const welcomeCouponRef = doc(collection(db, 'coupons'));
+    const welcomeCoupon: Omit<Coupon, 'id'> = {
+        userId,
+        code: 'WELCOME10',
+        description: 'İlk qeydiyyat üçün 10 XAL hədiyyə!',
+        points: 10,
+        isUsed: false,
+        createdAt: serverTimestamp(),
+    };
+    batch.set(welcomeCouponRef, welcomeCoupon);
+
+    // If referred, give points to referrer
+    if (data.referredBy) {
+        const referrerRef = doc(db, 'users', data.referredBy);
+        batch.update(referrerRef, { balance: increment(50) });
+    }
+    
     Object.keys(profileData).forEach(key => {
         const k = key as keyof UserProfile;
         if(profileData[k] === undefined) delete profileData[k];
     });
 
-    await setDoc(userDocRef, profileData).catch(error => {
+    batch.set(userDocRef, profileData);
+
+    await batch.commit().catch(error => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: userDocRef.path,
             operation: 'create',
@@ -73,6 +97,7 @@ export async function createAgentProfile(db: Firestore, data: Omit<Company, 'id'
     const userProfileData: UserProfile = {
         email: data.email,
         role: 'agent',
+        balance: 0,
         name: data.companyName,
         emergencyContactName: 'N/A',
         emergencyContactPhone: 'N/A'
@@ -402,6 +427,51 @@ export async function deleteTour(db: Firestore, id: string): Promise<void> {
     const tourDoc = doc(db, 'tours', id);
     await deleteDoc(tourDoc).catch(error => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({ path: tourDoc.path, operation: 'delete' }));
+        throw error;
+    });
+}
+
+// --- Coupon Actions ---
+
+export async function getCouponsForUser(db: Firestore, userId: string): Promise<Coupon[]> {
+    const couponsCol = collection(db, 'coupons');
+    const q = query(couponsCol, where('userId', '==', userId), orderBy('createdAt', 'desc'));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            ...data,
+            createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : null,
+        } as Coupon;
+    });
+}
+
+export async function claimCoupon(db: Firestore, userId: string, couponId: string): Promise<void> {
+    const couponRef = doc(db, 'coupons', couponId);
+    const userRef = doc(db, 'users', userId);
+
+    const couponSnap = await getDoc(couponRef);
+    if (!couponSnap.exists()) {
+        throw new Error('Kupon tapılmadı.');
+    }
+    const coupon = couponSnap.data() as Coupon;
+    if (coupon.isUsed) {
+        throw new Error('Bu kupon artıq istifadə edilib.');
+    }
+    if (coupon.userId !== userId) {
+        throw new Error('Bu kupon sizə aid deyil.');
+    }
+    
+    const batch = writeBatch(db);
+    batch.update(couponRef, { isUsed: true });
+    batch.update(userRef, { balance: increment(coupon.points) });
+    
+    await batch.commit().catch(error => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: `batch write for coupon ${couponId} and user ${userId}`,
+            operation: 'update',
+        }));
         throw error;
     });
 }

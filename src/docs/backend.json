@@ -63,6 +63,8 @@
       "properties": {
         "email": { "type": "string", "format": "email", "description": "User's email address." },
         "role": { "type": "string", "enum": ["user", "agent", "admin"], "description": "User role." },
+        "balance": { "type": "number", "description": "User's points balance." },
+        "referredBy": { "type": "string", "description": "ID of the user who referred this user." },
         "emergencyContactName": { "type": "string", "description": "Name of the emergency contact person." },
         "emergencyContactPhone": { "type": "string", "description": "Phone number of the emergency contact person." },
         "name": { "type": "string", "description": "User's full name." },
@@ -70,7 +72,7 @@
         "age": { "type": "number" },
         "family": { "type": "number", "description": "Family status: 0=no kids, 1=one kid, 2=more than one." }
       },
-      "required": ["email", "role", "emergencyContactName", "emergencyContactPhone"]
+      "required": ["email", "role", "balance", "emergencyContactName", "emergencyContactPhone"]
     },
     "Company": {
         "title": "Company",
@@ -104,6 +106,20 @@
             "createdAt": { "type": "string", "format": "date-time" }
         },
         "required": ["agentId", "name", "country", "description", "imageUrl", "durationHours", "price", "createdAt"]
+    },
+    "Coupon": {
+        "title": "Coupon",
+        "description": "Represents a coupon for a user.",
+        "type": "object",
+        "properties": {
+            "userId": { "type": "string" },
+            "code": { "type": "string" },
+            "description": { "type": "string" },
+            "points": { "type": "number" },
+            "isUsed": { "type": "boolean" },
+            "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["userId", "code", "points", "isUsed", "createdAt"]
     }
   },
   "auth": {
@@ -159,6 +175,14 @@
               "entityName": "Tour",
               "schema": { "$ref": "#/backend/entities/Tour" },
               "description": "Stores tours created by approved agents."
+          }
+      },
+       {
+          "path": "/coupons/{couponId}",
+          "definition": {
+              "entityName": "Coupon",
+              "schema": { "$ref": "#/backend/entities/Coupon" },
+              "description": "Stores coupons awarded to users."
           }
       }
     ]
