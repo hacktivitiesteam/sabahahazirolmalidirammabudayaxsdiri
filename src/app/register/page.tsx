@@ -12,10 +12,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Globe, UserPlus, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/firebase';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { createUserProfile } from '@/lib/firebase-actions';
 import { useFirestore } from '@/firebase';
+import { createUserProfile } from '@/lib/firebase-actions';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Düzgün bir email daxil edin.' }),
@@ -36,7 +34,6 @@ const formSchema = z.object({
 
 
 export default function RegisterPage() {
-  const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
@@ -54,24 +51,20 @@ export default function RegisterPage() {
   const { isSubmitting } = form.formState;
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!auth || !firestore) {
+    if (!firestore) {
         toast({ variant: 'destructive', title: 'Xəta', description: 'Firebase yüklənməyib.' });
         return;
     }
     
     try {
-        const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-        const userId = userCredential.user.uid;
-
-        const { password, ...profileData } = values;
-
-        await createUserProfile(firestore, userId, profileData);
+        // We'll use our custom function to create the user profile
+        await createUserProfile(firestore, values);
 
         toast({
             title: 'Qeydiyyat uğurludur!',
-            description: 'Hesabınız yaradıldı. Ana səhifəyə yönləndirilirsiniz...'
+            description: 'Hesabınız yaradıldı. Giriş səhifəsinə yönləndirilirsiniz...'
         });
-        router.push('/home');
+        router.push('/login');
 
     } catch (error: any) {
         toast({
@@ -94,26 +87,40 @@ export default function RegisterPage() {
         </CardHeader>
         <CardContent>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <h3 className="text-lg font-semibold border-b pb-2">Məcburi Məlumatlar</h3>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FormField control={form.control} name="email" render={({ field }) => (
-                        <FormItem><FormLabel>Email</FormLabel><FormControl><Input placeholder="email@example.com" {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem>
+                            <FormLabel>Email <span className="text-destructive">*</span></FormLabel>
+                            <FormControl><Input placeholder="email@example.com" {...field} /></FormControl>
+                            <FormMessage />
+                        </FormItem>
                     )} />
                     <FormField control={form.control} name="password" render={({ field }) => (
-                        <FormItem><FormLabel>Parol</FormLabel><FormControl><Input type="password" placeholder="••••••••" {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem>
+                            <FormLabel>Parol <span className="text-destructive">*</span></FormLabel>
+                            <FormControl><Input type="password" placeholder="••••••••" {...field} /></FormControl>
+                            <FormMessage />
+                        </FormItem>
                     )} />
                 </div>
                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FormField control={form.control} name="emergencyContactName" render={({ field }) => (
-                        <FormItem><FormLabel>Təcili Əlaqə (Ad)</FormLabel><FormControl><Input placeholder="Ailə üzvünün adı" {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem>
+                            <FormLabel>Təcili Əlaqə (Ad) <span className="text-destructive">*</span></FormLabel>
+                            <FormControl><Input placeholder="Ailə üzvünün adı" {...field} /></FormControl>
+                            <FormMessage />
+                        </FormItem>
                     )} />
                     <FormField control={form.control} name="emergencyContactPhone" render={({ field }) => (
-                        <FormItem><FormLabel>Təcili Əlaqə (Telefon)</FormLabel><FormControl><Input placeholder="+994 55 123 45 67" {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem>
+                            <FormLabel>Təcili Əlaqə (Telefon) <span className="text-destructive">*</span></FormLabel>
+                            <FormControl><Input placeholder="+994 55 123 45 67" {...field} /></FormControl>
+                            <FormMessage />
+                        </FormItem>
                     )} />
                 </div>
                 
-                <h3 className="text-lg font-semibold border-b pt-4 pb-2">Könüllü Məlumatlar</h3>
                  <FormField control={form.control} name="name" render={({ field }) => (
                     <FormItem><FormLabel>Adınız</FormLabel><FormControl><Input placeholder="Ad və Soyad" {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
@@ -138,7 +145,7 @@ export default function RegisterPage() {
                         <FormMessage /></FormItem>
                     )} />
                 </div>
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                <Button type="submit" className="w-full !mt-8" disabled={isSubmitting}>
                   {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
                   Qeydiyyatdan Keç
                 </Button>
