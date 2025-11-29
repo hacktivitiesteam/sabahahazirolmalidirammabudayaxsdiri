@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -13,14 +14,12 @@ import { useToast } from '@/hooks/use-toast';
 import { addFeedback } from '@/lib/firebase-actions';
 import { Loader2, Headset } from 'lucide-react';
 import { useFirestore } from '@/firebase';
-import { useAnimation } from '../app/animation-provider';
-import { DropdownMenuItem } from '../ui/dropdown-menu';
 
-type Lang = 'az' | 'en';
+type Lang = 'az' | 'en' | 'ru';
 
 const translations = {
   az: {
-    contact: 'Bizimlə Əlaqə',
+    contact_us: 'Bizimlə Əlaqə',
     name: 'Ad',
     namePlaceholder: 'Adınız',
     surname: 'Soyad',
@@ -41,7 +40,7 @@ const translations = {
     }
   },
   en: {
-    contact: 'Contact Us',
+    contact_us: 'Contact Us',
     name: 'Name',
     namePlaceholder: 'Your Name',
     surname: 'Surname',
@@ -61,7 +60,28 @@ const translations = {
         message: 'Message must be at least 10 characters.'
     }
   },
-}
+  ru: {
+    contact_us: 'Связаться с нами',
+    name: 'Имя',
+    namePlaceholder: 'Ваше имя',
+    surname: 'Фамилия',
+    surnamePlaceholder: 'Ваша фамилия',
+    suggestions: 'Предложения или комментарии',
+    messagePlaceholder: 'Ваше сообщение...',
+    cancel: 'Отмена',
+    send: 'Отправить',
+    successTitle: 'Сообщение отправлено',
+    successDescription: 'Спасибо за ваш отзыв!',
+    errorTitle: 'Ошибка',
+    errorDescription: 'Произошла ошибка. Пожалуйста, попробуйте еще раз.',
+     validation: {
+        name: 'Имя должно содержать не менее 2 букв.',
+        surname: 'Фамилия должна содержать не менее 2 букв.',
+        email: 'Пожалуйста, введите действительный email.',
+        message: 'Сообщение должно содержать не менее 10 символов.'
+    }
+  },
+};
 
 const createFormSchema = (lang: Lang) => z.object({
   name: z.string().min(2, { message: translations[lang].validation.name }),
@@ -71,13 +91,36 @@ const createFormSchema = (lang: Lang) => z.object({
 });
 
 interface ContactUsProps {
-  lang: Lang;
-  translations: any;
+    isOpen: boolean;
+    onOpenChange: (isOpen: boolean) => void;
 }
 
-export default function ContactUs({ lang, translations }: ContactUsProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const t = translations;
+export default function ContactUs({ isOpen, onOpenChange }: ContactUsProps) {
+  const [lang, setLang] = useState<Lang>('az');
+
+  useEffect(() => {
+    const savedLang = localStorage.getItem('app-lang') as Lang | null;
+    if (savedLang) {
+      setLang(savedLang);
+    }
+    
+    const handleStorageChange = () => {
+        const newLang = localStorage.getItem('app-lang') as Lang | null;
+        if (newLang && newLang !== lang) {
+            setLang(newLang);
+        }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('app-lang-change', handleStorageChange);
+
+    return () => {
+        window.removeEventListener('storage', handleStorageChange);
+        window.removeEventListener('app-lang-change', handleStorageChange);
+    };
+  }, [lang]);
+
+  const t = translations[lang];
   const formSchema = createFormSchema(lang);
   
   const form = useForm<z.infer<typeof formSchema>>({
@@ -103,7 +146,7 @@ export default function ContactUs({ lang, translations }: ContactUsProps) {
         title: t.successTitle,
         description: t.successDescription,
       });
-      setIsOpen(false);
+      onOpenChange(false);
       form.reset();
     } catch (error) {
       toast({
@@ -114,17 +157,8 @@ export default function ContactUs({ lang, translations }: ContactUsProps) {
     }
   }
 
-  const handleSelect = (event: Event) => {
-    event.preventDefault();
-    setIsOpen(true);
-  };
-
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DropdownMenuItem onSelect={handleSelect}>
-        <Headset className="mr-2 h-4 w-4" />
-        <span>{t.contact_us}</span>
-      </DropdownMenuItem>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle>{t.contact_us}</DialogTitle>
@@ -137,9 +171,9 @@ export default function ContactUs({ lang, translations }: ContactUsProps) {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{translations.name}</FormLabel>
+                    <FormLabel>{t.name}</FormLabel>
                     <FormControl>
-                      <Input placeholder={translations.namePlaceholder} {...field} />
+                      <Input placeholder={t.namePlaceholder} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -150,9 +184,9 @@ export default function ContactUs({ lang, translations }: ContactUsProps) {
                 name="surname"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{translations.surname}</FormLabel>
+                    <FormLabel>{t.surname}</FormLabel>
                     <FormControl>
-                      <Input placeholder={translations.surnamePlaceholder} {...field} />
+                      <Input placeholder={t.surnamePlaceholder} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -177,9 +211,9 @@ export default function ContactUs({ lang, translations }: ContactUsProps) {
               name="message"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{translations.suggestions}</FormLabel>
+                  <FormLabel>{t.suggestions}</FormLabel>
                   <FormControl>
-                    <Textarea rows={5} placeholder={translations.messagePlaceholder} {...field} />
+                    <Textarea rows={5} placeholder={t.messagePlaceholder} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -188,12 +222,12 @@ export default function ContactUs({ lang, translations }: ContactUsProps) {
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="secondary">
-                  {translations.cancel}
+                  {t.cancel}
                 </Button>
               </DialogClose>
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {translations.send}
+                {t.send}
               </Button>
             </DialogFooter>
           </form>

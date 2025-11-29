@@ -30,7 +30,7 @@ Your tasks:
 
 3.  **General Questions:** For questions that are not related to the app's content (e.g., "what is the weather like in Baku?", "recommend a flight"), provide a general, helpful answer.
 
-4.  **Language Detection:** You must automatically detect the language of the user's question (either Azerbaijani or English) and provide your response in that SAME language.
+4.  **Language Detection:** You must automatically detect the language of the user's question (either Azerbaijani, English, or Russian) and provide your response in that SAME language.
 5.  **The site also has an internal currency converter, if you have a question, direct them there.**
 6.  **If the user wants to contact the site owners, they can do so from the 🎧 button at the top next to the flag icons.**
 User's question: {{{prompt}}}
@@ -49,4 +49,55 @@ export async function travelAi(input: TravelAiInput): Promise<TravelAiOutput> {
     console.error('Error in travelAi function:', e);
     throw new Error(`An error occurred: ${e.message}`);
   }
+}
+
+// New Recommender Flow
+const RecommendCountryInputSchema = z.object({
+  budget: z.string().optional(),
+  travelStyle: z.string().optional(),
+  interests: z.array(z.string()).optional(),
+  language: z.string().default('az'),
+  countryList: z.array(z.string()),
+});
+
+const RecommendCountryOutputSchema = z.object({
+  country: z.string().describe("The name of the single best recommended country."),
+  reason: z.string().describe("A brief, 2-3 sentence explanation for why this country was recommended based on the user's preferences. The response must be in the user's specified language."),
+});
+
+export type RecommendCountryInput = z.infer<typeof RecommendCountryInputSchema>;
+export type RecommendCountryOutput = z.infer<typeof RecommendCountryOutputSchema>;
+
+const recommendCountryPrompt = ai.definePrompt({
+  name: 'recommendCountryPrompt',
+  input: { schema: RecommendCountryInputSchema },
+  output: { schema: RecommendCountryOutputSchema },
+  prompt: `You are an expert travel recommender. Your task is to recommend ONE single country from the provided list based on the user's preferences.
+
+Your response MUST be in the language specified by the user's language code ({{language}}).
+
+User Preferences:
+- Budget: {{#if budget}}{{budget}}{{else}}Not specified{{/if}}
+- Travel Style: {{#if travelStyle}}{{travelStyle}}{{else}}Not specified{{/if}}
+- Interests: {{#if interests}}{{#each interests}}{{{this}}}{{#unless @last}}, {{/unless}}{{/each}}{{else}}Not specified{{/if}}
+
+Available Countries (You MUST choose one from this list):
+{{#each countryList}}
+- {{{this}}}
+{{/each}}
+
+Based on these preferences, analyze the available countries and select the single best fit. Provide the country's name and a short (2-3 sentences) justification for your choice in the user's language.
+`,
+});
+
+export async function recommendCountry(input: RecommendCountryInput): Promise<RecommendCountryOutput> {
+  if (!input.countryList || input.countryList.length === 0) {
+    throw new Error("Country list is empty.");
+  }
+
+  const { output } = await recommendCountryPrompt(input);
+  if (!output) {
+    throw new Error("AI failed to provide a recommendation.");
+  }
+  return output;
 }

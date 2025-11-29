@@ -1,106 +1,133 @@
+
+'use client';
+
 import Link from 'next/link';
-import { cookies } from 'next/headers';
 import { Button } from '../ui/button';
-import { Globe, Languages, Check, Headset, Ear, PenSquare, Moon, Sun, Laptop, Menu, LogIn, UserPlus, User as UserIcon } from 'lucide-react';
+import { Globe, Languages, Check, ChevronDown, Headset, Ear, PenSquare, Wand2, Menu, Sun, Moon, Laptop, CircleDollarSign } from 'lucide-react';
 import ContactUs from './contact-us';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuPortal,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
 import { cn } from '@/lib/utils';
 import { useAnimation } from '../app/animation-provider';
-import React from 'react';
+import React, {useState} from 'react';
 import { useReadingMode } from './reading-mode-provider';
-import { useRouter } from 'next/navigation';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import Image from 'next/image';
+import AiRecommender from './ai-recommender';
 import { useTheme } from 'next-themes';
-import { LogoutButton } from './logout-button';
-import { AUTH_TOKEN_COOKIE } from '@/lib/constants';
+import { ThemeToggle } from './theme-toggle';
 
-interface LanguageSwitcherProps {
-  currentLang: 'az' | 'en';
-  setLang: (lang: 'az' | 'en') => void;
-  translations: any;
+interface AppHeaderProps {
+    isAdmin?: boolean;
+    lang?: 'az' | 'en' | 'ru';
+    setLang?: (lang: 'az' | 'en' | 'ru') => void;
 }
 
 const languages = [
-    { code: 'az', name: 'AZ', flag: '🇦🇿' },
-    { code: 'en', name: 'EN', flag: '🇬🇧' },
+    { code: 'az', name: 'Azərbaycan', flag: 'https://flagcdn.com/w40/az.png' },
+    { code: 'en', name: 'English', flag: 'https://flagcdn.com/w40/gb.png' },
+    { code: 'ru', name: 'Русский', flag: 'https://flagcdn.com/w40/ru.png' },
 ] as const;
 
-const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ currentLang, setLang, translations }) => {
-  const { triggerAnimation } = useAnimation();
+const headerTranslations = {
+    az: {
+        change_lang: 'Dili dəyişdir',
+        contact_us: 'Bizimlə Əlaqə',
+        communication_aid: 'Ünsiyyət Köməkçisi',
+        reading_mode: 'Oxuma Modu',
+        theme: 'Tema Rəngi',
+        ai_recommender: 'AI Köməkçi',
+        currency_converter: 'Valyuta Konvertoru',
+        light: 'İşıqlı',
+        dark: 'Tünd',
+        system: 'Sistem',
+    },
+    en: {
+        change_lang: 'Change Language',
+        contact_us: 'Contact Us',
+        communication_aid: 'Communication Aid',
+        reading_mode: 'Reading Mode',
+        theme: 'Theme Color',
+        ai_recommender: 'AI Recommender',
+        currency_converter: 'Currency Converter',
+        light: 'Light',
+        dark: 'Dark',
+        system: 'System',
+    },
+    ru: {
+        change_lang: 'Изменить язык',
+        contact_us: 'Связаться с нами',
+        communication_aid: 'Помощник по общению',
+        reading_mode: 'Режим чтения',
+        theme: 'Цвет темы',
+        ai_recommender: 'AI Рекомендатор',
+        currency_converter: 'Конвертер валют',
+        light: 'Светлая',
+        dark: 'Темная',
+        system: 'Системная',
+    }
+}
+
+
+const AppHeader = ({ isAdmin = false, lang = 'az', setLang }: AppHeaderProps) => {
+  const t = headerTranslations[lang];
+  const [isRecommenderOpen, setIsRecommenderOpen] = useState(false);
+  const [isContactUsOpen, setIsContactUsOpen] = useState(false);
   
-  const handleLanguageChange = (e: Event, langCode: 'az' | 'en') => {
+  const { triggerAnimation } = useAnimation();
+  const { isReadingMode, toggleReadingMode } = useReadingMode();
+  const { setTheme } = useTheme();
+
+  const handleAiRecommenderClick = () => {
+    triggerAnimation({
+        icon: Wand2,
+        onAnimationEnd: () => setIsRecommenderOpen(true)
+    });
+  }
+  
+  const handleContactUsClick = () => {
+    triggerAnimation({
+        icon: Headset,
+        onAnimationEnd: () => setIsContactUsOpen(true)
+    });
+  }
+
+  const handleShowConverter = () => {
+    // Dispatch a custom event that the homepage can listen to
+    window.dispatchEvent(new CustomEvent('show-converter'));
+  };
+  
+   const handleLanguageChange = (e: Event, langCode: 'az' | 'en' | 'ru') => {
+      if (!setLang) return;
       e.preventDefault();
       triggerAnimation({
           icon: Languages,
           onAnimationEnd: () => setLang(langCode)
       });
   }
-
-  return (
-      <DropdownMenuSub>
-        <DropdownMenuSubTrigger>
-            <Languages className="mr-2 h-4 w-4" />
-            <span>{translations.change_language}</span>
-        </DropdownMenuSubTrigger>
-        <DropdownMenuPortal>
-            <DropdownMenuSubContent>
-                {languages.map((lang) => (
-                    <DropdownMenuItem key={lang.code} onSelect={(e) => handleLanguageChange(e, lang.code)}>
-                        <span className={cn("flex w-full items-center justify-between", currentLang === lang.code && "font-bold")}>
-                            <span>{lang.name === 'AZ' ? 'Azərbaycanca' : 'English'}</span>
-                            {currentLang === lang.code && <Check className="h-4 w-4" />}
-                        </span>
-                    </DropdownMenuItem>
-                ))}
-            </DropdownMenuSubContent>
-        </DropdownMenuPortal>
-    </DropdownMenuSub>
-  );
-};
-
-const ReadingModeToggle = ({ translations }: { translations: any }) => {
-    const { isReadingMode, toggleReadingMode } = useReadingMode();
-    const { triggerAnimation } = useAnimation();
-
-    const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-        e.preventDefault();
-        triggerAnimation({
-            icon: Ear,
-            onAnimationEnd: toggleReadingMode
-        });
-    }
-
-    return (
-        <DropdownMenuItem onSelect={(e) => e.preventDefault()} onClick={handleClick} className={cn(isReadingMode && 'bg-accent')}>
-             <Ear className="mr-2 h-4 w-4" />
-             <span>{translations.reading_mode}</span>
-        </DropdownMenuItem>
-    )
-}
-
-function ThemeToggle({ translations }: { translations: any }) {
-  const { setTheme } = useTheme();
-  const { triggerAnimation } = useAnimation();
+  
+  const handleReadingModeClick = (e: Event) => {
+    e.preventDefault();
+    triggerAnimation({
+        icon: Ear,
+        onAnimationEnd: toggleReadingMode
+    });
+  }
 
   const handleThemeChange = (newTheme: string) => {
     let Icon;
-    
-    if (newTheme === 'light') {
-        Icon = Sun;
-    } else if (newTheme === 'dark') {
-        Icon = Moon;
-    } else { // 'system'
-        Icon = Laptop;
-    }
+    if (newTheme === 'light') Icon = Sun;
+    else if (newTheme === 'dark') Icon = Moon;
+    else Icon = Laptop;
     
     triggerAnimation({
         icon: Icon,
@@ -108,158 +135,9 @@ function ThemeToggle({ translations }: { translations: any }) {
     });
   };
 
-  return (
-    <DropdownMenuSub>
-        <DropdownMenuSubTrigger>
-            <Sun className="mr-2 h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-            <Moon className="absolute mr-2 h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-             <span>{translations.toggle_theme}</span>
-        </DropdownMenuSubTrigger>
-        <DropdownMenuPortal>
-            <DropdownMenuSubContent>
-                <DropdownMenuItem onClick={() => handleThemeChange('light')}>
-                  <Sun className="mr-2 h-4 w-4" />
-                  <span>{translations.light}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleThemeChange('dark')}>
-                  <Moon className="mr-2 h-4 w-4" />
-                  <span>{translations.dark}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleThemeChange('system')}>
-                  <Laptop className="mr-2 h-4 w-4" />
-                  <span>{translations.system}</span>
-                </DropdownMenuItem>
-            </DropdownMenuSubContent>
-        </DropdownMenuPortal>
-    </DropdownMenuSub>
-  );
-}
-
-interface AppHeaderProps {
-    isAdmin?: boolean;
-    lang?: 'az' | 'en';
-    setLang?: (lang: 'az' | 'en') => void;
-}
-
-const AuthSection = ({ isLoggedIn, translations }: { isLoggedIn: boolean; translations: any }) => {
-    const router = useRouter();
-
-    if (isLoggedIn) {
-        return (
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost">
-                        <UserIcon className="mr-2" />
-                        {translations.profile}
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => router.push('/profile')}>
-                        {translations.my_account}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => router.push('/profile?tab=coupons')}>
-                        {translations.coupons}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <LogoutButton />
-                </DropdownMenuContent>
-            </DropdownMenu>
-        );
-    }
-
-    return (
-        <div className="flex items-center gap-2">
-            <Button asChild>
-                <Link href="/register">
-                    <UserPlus className="mr-2" />
-                    {translations.signup}
-                </Link>
-            </Button>
-            <Button variant="ghost" asChild>
-                <Link href="/login">
-                    <LogIn className="mr-2" />
-                    {translations.login}
-                </Link>
-            </Button>
-        </div>
-    );
-};
-
-const MobileAuthSection = ({ isLoggedIn, translations }: { isLoggedIn: boolean; translations: any }) => {
-    const router = useRouter();
-
-    if (isLoggedIn) {
-        return (
-            <>
-                <DropdownMenuItem onSelect={() => router.push('/profile')}>
-                    {translations.my_account}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => router.push('/profile?tab=coupons')}>
-                    {translations.coupons}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <LogoutButton isDropdownItem />
-            </>
-        );
-    }
-
-    return (
-        <>
-            <DropdownMenuItem onSelect={() => router.push('/register')}>
-                <UserPlus className="mr-2" />
-                {translations.signup}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => router.push('/login')}>
-                <LogIn className="mr-2" />
-                {translations.login}
-            </DropdownMenuItem>
-        </>
-    );
-};
-
-
-const AppHeader = ({ isAdmin = false, lang, setLang }: AppHeaderProps) => {
-  const cookieStore = cookies();
-  const isLoggedIn = cookieStore.has(AUTH_TOKEN_COOKIE);
-    
-    const t = (lang: 'az' | 'en' = 'az') => ({
-      az: {
-        change_language: 'Dili dəyişdir',
-        contact_us: 'Bizimlə əlaqə',
-        communication_aid: 'Ünsiyyət köməkçisi',
-        reading_mode: 'Oxuma rejimi',
-        toggle_theme: 'Tema seçimi',
-        light: 'İşıqlı',
-        dark: 'Tünd',
-        system: 'Sistem',
-        login: 'Giriş',
-        signup: 'Qeydiyyat',
-        profile: 'Profil',
-        my_account: 'Hesabım',
-        coupons: 'Kuponlar',
-        logout: 'Çıxış',
-      },
-      en: {
-        change_language: 'Change language',
-        contact_us: 'Contact Us',
-        communication_aid: 'Communication Aid',
-        reading_mode: 'Reading Mode',
-        toggle_theme: 'Toggle theme',
-        light: 'Light',
-        dark: 'Dark',
-        system: 'System',
-        login: 'Log In',
-        signup: 'Sign Up',
-        profile: 'Profile',
-        my_account: 'My Account',
-        coupons: 'Coupons',
-        logout: 'Logout',
-      },
-    }[lang]);
-    
-  const translations = t(lang);
 
   return (
+    <>
     <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
         <Link href={isAdmin ? "/admin" : "/home"} className="flex items-center gap-2">
@@ -269,41 +147,106 @@ const AppHeader = ({ isAdmin = false, lang, setLang }: AppHeaderProps) => {
             <p className="text-xs text-muted-foreground -mt-1">by Hacktivities</p>
           </div>
         </Link>
-        <nav className="flex items-center gap-4">
-          {!isAdmin && (
-            <div className="hidden md:flex items-center gap-2">
-                <AuthSection isLoggedIn={isLoggedIn} translations={translations} />
+        <nav className="flex items-center gap-2">
+          {isAdmin ? (
+             <div className='flex items-center gap-1'>
+                <Link href="/home" passHref>
+                   <Button variant="ghost">İstifadəçi Paneli</Button>
+                </Link>
+                <ThemeToggle tooltipText={t.theme} />
             </div>
-          )}
+          ) : (
              <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon">
-                        <Menu className="h-5 w-5" />
+                    <Button variant="ghost" size="icon">
+                        <Menu className="h-6 w-6" />
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                     {lang && setLang && <LanguageSwitcher currentLang={lang} setLang={setLang} translations={translations} />}
-                     {lang && <ContactUs lang={lang} translations={{...translations}} />}
-                     <DropdownMenuItem>
-                        <Link href="/communication-aid" className="flex items-center w-full">
-                            <PenSquare className="mr-2 h-4 w-4" />
-                            <span>{translations.communication_aid}</span>
-                        </Link>
-                     </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleContactUsClick}>
+                        <Headset className="mr-2" />
+                        <span>{t.contact_us}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleAiRecommenderClick}>
+                        <Wand2 className="mr-2" />
+                        <span>{t.ai_recommender}</span>
+                    </DropdownMenuItem>
+                     <DropdownMenuItem onSelect={handleShowConverter}>
+                        <CircleDollarSign className="mr-2" />
+                        <span>{t.currency_converter}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                       <Link href="/communication-aid">
+                            <PenSquare className="mr-2" />
+                            <span>{t.communication_aid}</span>
+                       </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleReadingModeClick} className={cn(isReadingMode && 'bg-accent')}>
+                        <Ear className="mr-2" />
+                        <span>{t.reading_mode}</span>
+                    </DropdownMenuItem>
+
                     <DropdownMenuSeparator />
-                    <ReadingModeToggle translations={translations} />
-                    <ThemeToggle translations={translations} />
-                     {!isAdmin && (
-                        <div className="md:hidden">
-                            <DropdownMenuSeparator />
-                            <MobileAuthSection isLoggedIn={isLoggedIn} translations={translations} />
-                        </div>
-                    )}
+
+                    <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                            <Languages className="mr-2" />
+                            <span>{t.change_lang}</span>
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuPortal>
+                             <DropdownMenuSubContent>
+                                {languages.map((langItem) => (
+                                  <DropdownMenuItem key={langItem.code} onSelect={(e) => handleLanguageChange(e, langItem.code)}>
+                                      <div className={cn("flex w-full items-center justify-between", lang === langItem.code && "font-bold")}>
+                                          <div className='flex items-center'>
+                                            <Image src={langItem.flag} alt={`${langItem.name} flag`} width={20} height={15} className="mr-2 rounded-sm" />
+                                            {langItem.name}
+                                          </div>
+                                          {lang === langItem.code && <Check className="h-4 w-4" />}
+                                      </div>
+                                  </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuSubContent>
+                        </DropdownMenuPortal>
+                    </DropdownMenuSub>
+
+                    <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                            <Sun className="mr-2 h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                            <Moon className="absolute mr-2 h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+                            <span>{t.theme}</span>
+                        </DropdownMenuSubTrigger>
+                         <DropdownMenuPortal>
+                            <DropdownMenuSubContent>
+                                <DropdownMenuItem onClick={() => handleThemeChange('light')}>
+                                  <Sun className="mr-2 h-4 w-4" />
+                                  <span>{t.light}</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleThemeChange('dark')}>
+                                  <Moon className="mr-2 h-4 w-4" />
+                                  <span>{t.dark}</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleThemeChange('system')}>
+                                  <Laptop className="mr-2 h-4 w-4" />
+                                  <span>{t.system}</span>
+                                </DropdownMenuItem>
+                            </DropdownMenuSubContent>
+                        </DropdownMenuPortal>
+                    </DropdownMenuSub>
+
                 </DropdownMenuContent>
              </DropdownMenu>
+          )}
         </nav>
       </div>
     </header>
+    {!isAdmin && (
+        <>
+            <AiRecommender isOpen={isRecommenderOpen} onOpenChange={setIsRecommenderOpen} />
+            <ContactUs isOpen={isContactUsOpen} onOpenChange={setIsContactUsOpen} />
+        </>
+    )}
+    </>
   );
 };
 

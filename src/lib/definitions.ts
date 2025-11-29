@@ -1,44 +1,49 @@
 'use client';
 import { z } from 'zod';
 
-export type Mountain = {
+export type Country = {
   id: string;
   name: string;
   name_en?: string;
+  name_ru?: string;
   slug: string;
   imageUrl: string;
   description: string;
   description_en?: string;
-  height?: number;
-  bestSeason?: string;
-  difficulty?: 'Asan' | 'Orta' | 'Çətin' | 'Ekstremal';
-  latitude?: number;
-  longitude?: number;
-  temperature?: string;
+  description_ru?: string;
 };
 
-export type InfoCategory = 'hotels' | 'restaurants' | 'attractions' | 'cuisine';
+export type InfoCategory = 'hotels' | 'restaurants' | 'attractions' | 'essentials' | 'culture' | 'useful_words' | 'cuisine' | 'hospitals';
 
 export type InfoItem = {
   id: string;
-  mountainId: string;
-  mountainSlug: string;
+  countryId: string;
+  countrySlug: string;
   category: InfoCategory;
   
   name: string; 
   name_en?: string;
+  name_ru?: string;
   
   description: string;
   description_en?: string;
+  description_ru?: string;
 
   imageUrl?: string;
   rating?: number;
   price?: string;
+
+  phrase?: string; 
+  phrase_en?: string;
+  phrase_ru?: string;
+  translation?: string; 
+  language?: string; 
   
   googleMapsUrl?: string;
   
   ingredients?: string; 
   ingredients_en?: string;
+  ingredients_ru?: string;
   
   menu?: string; 
   address?: string; 
@@ -53,7 +58,7 @@ export type Reservation = {
   id: string;
   itemId: string;
   itemName: string;
-  mountainSlug?: string;
+  countrySlug?: string;
   userName: string;
   email: string;
   date: string;
@@ -72,6 +77,7 @@ export type Feedback = {
   createdAt: any;
 };
 
+
 export const TtsInputSchema = z.object({
   text: z.string().describe('The text to be converted to speech.'),
   languageCode: z.string().describe('The language of the text (e.g., "az-AZ", "en-US").'),
@@ -84,37 +90,3 @@ export const TtsOutputSchema = z.object({
 });
 
 export type TtsOutput = z.infer<typeof TtsOutputSchema>;
-
-export const UserProfileSchema = z.object({
-  email: z.string().email(),
-  role: z.enum(['user', 'agent']).default('user'),
-  emergencyContactName: z.string(),
-  emergencyContactPhone: z.string(),
-  name: z.string().optional(),
-  gender: z.enum(['Male', 'Female', 'Other']).optional(),
-  age: z.number().optional(),
-  family: z.number().optional(),
-  region: z.string().optional(),
-  trips_per_year: z.number().optional(),
-  avg_budget_per_year: z.number().optional(),
-  favorite_destination: z.string().optional(),
-  vacation_type: z.string().optional(),
-  travel_interest: z.number().optional(),
-});
-
-export type UserProfile = z.infer<typeof UserProfileSchema>;
-
-export const AgentRequestSchema = z.object({
-    firstName: z.string().min(2, "Ad ən azı 2 hərf olmalıdır."),
-    lastName: z.string().min(2, "Soyad ən azı 2 hərf olmalıdır."),
-    companyName: z.string().min(2, "Şirkət adı ən azı 2 hərf olmalıdır."),
-    contactInfo: z.string().min(5, "Əlaqə məlumatı daxil edin."),
-    purpose: z.string().min(10, "Məqsəd ən azı 10 hərf olmalıdır."),
-    serviceCount: z.coerce.number().min(1, "Servis sayı ən azı 1 olmalıdır.").max(10, "Maksimum 10 servis əlavə edə bilərsiniz."),
-    status: z.enum(['pending', 'approved', 'rejected']).default('pending'),
-    generatedEmail: z.string().email().optional(),
-    generatedPassword: z.string().optional(),
-    createdAt: z.any().optional(),
-});
-
-export type AgentRequest = z.infer<typeof AgentRequestSchema> & { id: string };

@@ -1,5 +1,6 @@
 'use client';
-import MountainList from '@/components/app/admin/country-list';
+import { useState, useEffect } from 'react';
+import CountryList from '@/components/app/admin/country-list';
 import InfoDataTable from '@/components/app/admin/info-data-table';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -15,21 +16,21 @@ export default function AdminDashboardPage() {
         <p className="text-muted-foreground">Məzmun idarəetməsi.</p>
       </div>
 
-      <Tabs defaultValue="mountains">
+      <Tabs defaultValue="countries">
         <TabsList className="grid w-full grid-cols-2 md:w-[400px]">
-          <TabsTrigger value="mountains">Dağlar</TabsTrigger>
+          <TabsTrigger value="countries">Ölkələr</TabsTrigger>
           <TabsTrigger value="info-items">Məlumatlar</TabsTrigger>
         </TabsList>
-        <TabsContent value="mountains">
+        <TabsContent value="countries">
           <Card>
             <CardHeader>
-              <CardTitle>Dağ İdarəetməsi</CardTitle>
+              <CardTitle>Ölkə İdarəetməsi</CardTitle>
               <CardDescription>
-                Yeni dağlar əlavə edin, mövcud olanları redaktə edin və ya silin.
+                Yeni ölkələr əlavə edin, mövcud olanları redaktə edin və ya silin.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <MountainList />
+              <CountryList />
             </CardContent>
           </Card>
         </TabsContent>
@@ -38,7 +39,7 @@ export default function AdminDashboardPage() {
              <CardHeader>
               <CardTitle>Məlumat İdarəetməsi</CardTitle>
               <CardDescription>
-                Dağlar üçün otel, restoran, mədəniyyət və s. kimi məlumatları idarə edin.
+                Ölkələr üçün otel, restoran, mədəniyyət və s. kimi məlumatları idarə edin.
               </CardDescription>
             </CardHeader>
             <CardContent>

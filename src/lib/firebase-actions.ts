@@ -13,132 +13,114 @@ import {
   orderBy,
   serverTimestamp,
   Firestore,
-  writeBatch,
 } from 'firebase/firestore';
-import type { Mountain, InfoItem, Reservation, InfoCategory, Feedback, UserProfile, AgentRequest } from './definitions';
+import type { Country, InfoItem, Reservation, InfoCategory, Feedback } from './definitions';
 import { slugify } from './utils';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-// --- User Profile Actions ---
+// --- Test Action ---
 
-export async function createUserProfile(db: Firestore, data: UserProfile): Promise<string> {
-    const dataToSave: Partial<UserProfile> = { ...data };
-    
-    // Remove undefined fields before sending to Firestore
-    Object.keys(dataToSave).forEach(key => {
-        const userKey = key as keyof UserProfile;
-        if (dataToSave[userKey] === undefined) {
-            delete dataToSave[userKey];
-        }
+export function testFirestoreWrite(db: Firestore): Promise<any> {
+  const testCol = collection(db, 'test');
+  const testData = {
+    message: 'Hello from the app!',
+    createdAt: serverTimestamp(),
+  };
+  
+  // Return the promise chain
+  return addDoc(testCol, testData).catch(error => {
+    // On failure, create and emit the contextual permission error
+    const permissionError = new FirestorePermissionError({
+      path: testCol.path,
+      operation: 'create',
+      requestResourceData: testData,
     });
-
-    const usersCol = collection(db, 'users');
-    const docRef = await addDoc(usersCol, dataToSave).catch(error => {
-        console.error("Firebase error details:", error);
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: usersCol.path,
-            operation: 'create',
-            requestResourceData: dataToSave,
-        }));
-        throw error;
-    });
-    return docRef.id;
-}
-
-export async function updateUserProfile(db: Firestore, userId: string, data: Partial<UserProfile>) {
-    const userDocRef = doc(db, 'users', userId);
-    await updateDoc(userDocRef, data).catch(error => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: userDocRef.path,
-            operation: 'update',
-            requestResourceData: data,
-        }));
-        throw error;
-    });
-}
-
-export async function getUserProfile(db: Firestore, userId: string): Promise<UserProfile | null> {
-    const userDocRef = doc(db, 'users', userId);
-    const docSnap = await getDoc(userDocRef);
-    if (docSnap.exists()) {
-        const data = docSnap.data();
-        return { 
-          email: data.email, 
-          role: data.role, 
-          emergencyContactName: data.emergencyContactName, 
-          emergencyContactPhone: data.emergencyContactPhone, 
-          ...data 
-        } as UserProfile;
-    }
-    return null;
+    errorEmitter.emit('permission-error', permissionError);
+    // It's important to re-throw the error to allow for local error handling if needed,
+    // and to ensure the promise chain remains in a rejected state.
+    throw error;
+  });
 }
 
 
-// --- Mountain Actions ---
+// --- Country Actions ---
 
-export async function fetchMountains(db: Firestore): Promise<Mountain[]> {
-  const mountainsCol = collection(db, 'mountains');
-  const mountainSnapshot = await getDocs(query(mountainsCol, orderBy('name', 'asc')));
-  const mountainList = mountainSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mountain));
-  return mountainList;
+export async function fetchCountries(db: Firestore): Promise<Country[]> {
+  const countriesCol = collection(db, 'countries');
+  const countrySnapshot = await getDocs(query(countriesCol, orderBy('name', 'asc')));
+  const countryList = countrySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Country));
+  return countryList;
 }
 
-export async function getMountainData(db: Firestore, mountainSlug: string): Promise<Mountain | null> {
-    const q = query(collection(db, "mountains"), where("slug", "==", mountainSlug));
+export async function getCountryData(db: Firestore, countrySlug: string): Promise<Country | null> {
+    const q = query(collection(db, "countries"), where("slug", "==", countrySlug));
     const querySnapshot = await getDocs(q);
     if (querySnapshot.empty) {
         return null;
     }
     const doc = querySnapshot.docs[0];
-    return { id: doc.id, ...doc.data() } as Mountain;
+    return { id: doc.id, ...doc.data() } as Country;
 }
 
-export async function createOrUpdateMountain(db: Firestore, mountain: Omit<Mountain, 'id' | 'slug'>, id?: string): Promise<void> {
-  const mountainSlug = slugify(mountain.name);
-  const mountainData: Partial<Mountain> = { 
-      ...mountain, 
-      slug: mountainSlug,
+export async function getCountryBySlug(db: Firestore, slug: string): Promise<Country | null> {
+    const q = query(collection(db, "countries"), where("slug", "==", slug));
+    const querySnapshot = await getDocs(q);
+    if (querySnapshot.empty) {
+        return null;
+    }
+    const countryDoc = querySnapshot.docs[0];
+    return { id: countryDoc.id, ...countryDoc.data() } as Country;
+}
+
+
+export async function createOrUpdateCountry(db: Firestore, country: Omit<Country, 'id' | 'slug'>, id?: string): Promise<void> {
+  const countrySlug = slugify(country.name);
+  const countryData: Partial<Country> = { 
+      ...country, 
+      slug: countrySlug,
   };
   
-  Object.keys(mountainData).forEach(key => {
-      const itemKey = key as keyof typeof mountainData;
-      if (mountainData[itemKey] === '' || mountainData[itemKey] === undefined || mountainData[itemKey] === null) {
-          delete mountainData[itemKey];
+  Object.keys(countryData).forEach(key => {
+      const itemKey = key as keyof typeof countryData;
+      if (countryData[itemKey] === '' || countryData[itemKey] === undefined || countryData[itemKey] === null) {
+          delete countryData[itemKey];
       }
   });
 
+
   if (id) {
-    const mountainDoc = doc(db, 'mountains', id);
-    updateDoc(mountainDoc, mountainData).catch(error => {
+    const countryDoc = doc(db, 'countries', id);
+    updateDoc(countryDoc, countryData).catch(error => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: mountainDoc.path,
+            path: countryDoc.path,
             operation: 'update',
-            requestResourceData: mountainData
+            requestResourceData: countryData
         }))
     });
   } else {
-    const mountainsCol = collection(db, 'mountains');
-    addDoc(mountainsCol, mountainData).catch(error => {
+    const countriesCol = collection(db, 'countries');
+    addDoc(countriesCol, countryData).catch(error => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: mountainsCol.path,
+            path: countriesCol.path,
             operation: 'create',
-            requestResourceData: mountainData
+            requestResourceData: countryData
         }))
     });
   }
 }
 
-export async function deleteMountain(db: Firestore, id: string): Promise<void> {
-  const mountainDoc = doc(db, 'mountains', id);
-  deleteDoc(mountainDoc).catch(error => {
+export async function deleteCountry(db: Firestore, id: string): Promise<void> {
+  const countryDoc = doc(db, 'countries', id);
+  deleteDoc(countryDoc).catch(error => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: mountainDoc.path,
+        path: countryDoc.path,
         operation: 'delete'
     }))
   });
-
-  const infoItemsSnapshot = await getDocs(query(collection(db, 'infoItems'), where('mountainId', '==', id)));
+  // Note: Deleting subcollections this way from the client is not recommended for large collections.
+  // A batched write or a cloud function would be better.
+  const infoItemsSnapshot = await getDocs(query(collection(db, 'infoItems'), where('countryId', '==', id)));
   const deletePromises = infoItemsSnapshot.docs.map(doc => deleteDoc(doc.ref));
   await Promise.all(deletePromises);
 }
@@ -152,14 +134,14 @@ export async function fetchAllInfoItems(db: Firestore): Promise<InfoItem[]> {
   return infoItemList;
 }
 
-export async function getItemsForMountain(db: Firestore, mountainSlug: string): Promise<InfoItem[]> {
-  const q = query(collection(db, 'infoItems'), where('mountainSlug', '==', mountainSlug));
+export async function getItemsForCountry(db: Firestore, countrySlug: string): Promise<InfoItem[]> {
+  const q = query(collection(db, 'infoItems'), where('countrySlug', '==', countrySlug));
   const snapshot = await getDocs(q);
   return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InfoItem));
 }
 
-export async function getInfoItems(db: Firestore, mountainSlug: string, category: InfoCategory): Promise<InfoItem[]> {
-  const q = query(collection(db, 'infoItems'), where('mountainSlug', '==', mountainSlug), where('category', '==', category));
+export async function getInfoItems(db: Firestore, countrySlug: string, category: InfoCategory): Promise<InfoItem[]> {
+  const q = query(collection(db, 'infoItems'), where('countrySlug', '==', countrySlug), where('category', '==', category));
   const snapshot = await getDocs(q);
   return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InfoItem));
 }
@@ -174,14 +156,13 @@ export async function getInfoItemById(db: Firestore, itemId: string): Promise<In
   return null;
 }
 
-export async function getInfoItemByName(db: Firestore, name: string): Promise<InfoItem | null> {
+export async function getInfoItemsByName(db: Firestore, name: string): Promise<InfoItem[]> {
     const q = query(collection(db, "infoItems"), where("name", "==", name));
     const querySnapshot = await getDocs(q);
     if (querySnapshot.empty) {
-        return null;
+        return [];
     }
-    const doc = querySnapshot.docs[0];
-    return { id: doc.id, ...doc.data() } as InfoItem;
+    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as InfoItem));
 }
 
 export async function createOrUpdateInfoItem(db: Firestore, item: Partial<InfoItem>, id?: string): Promise<string> {
@@ -212,7 +193,7 @@ export async function createOrUpdateInfoItem(db: Firestore, item: Partial<InfoIt
 
 export async function deleteInfoItem(db: Firestore, id: string): Promise<void> {
   const itemDoc = doc(db, 'infoItems', id);
-  deleteDoc(itemDoc).catch(error => {
+deleteDoc(itemDoc).catch(error => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: itemDoc.path,
         operation: 'delete'
@@ -220,10 +201,12 @@ export async function deleteInfoItem(db: Firestore, id: string): Promise<void> {
   });
 }
 
+
 // --- Reservation Actions ---
 
 export async function addReservation(db: Firestore, reservation: Omit<Reservation, 'id' | 'createdAt'>): Promise<void> {
   const reservationsCol = collection(db, 'reservations');
+  // No await here, let it run in the background
   addDoc(reservationsCol, {
     ...reservation,
     createdAt: serverTimestamp()
@@ -248,7 +231,8 @@ export async function getReservations(db: Firestore): Promise<Reservation[]> {
       return {
         id: doc.id,
         ...data,
-        mountainSlug: data.mountainSlug,
+        countrySlug: data.countrySlug,
+        // Convert Firestore Timestamp to a serializable format (e.g., ISO string)
         createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : null,
       } as Reservation;
     });
@@ -284,62 +268,5 @@ export async function getFeedback(db: Firestore): Promise<Feedback[]> {
         ...data,
         createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : null,
       } as Feedback;
-    });
-}
-
-// --- Agent Request Actions ---
-export async function addAgentRequest(firestore: Firestore, requestData: Omit<AgentRequest, 'id' | 'createdAt' | 'status'>) {
-    const agentRequestsCol = collection(firestore, 'agentRequests');
-    const generatedEmail = `agent${Date.now()}@turism.app`;
-    const generatedPassword = Math.random().toString(36).slice(-8);
-
-    const dataToSave = {
-        ...requestData,
-        status: 'pending',
-        createdAt: serverTimestamp(),
-        generatedEmail,
-        generatedPassword
-    };
-
-    await addDoc(agentRequestsCol, dataToSave).catch(error => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: agentRequestsCol.path,
-            operation: 'create',
-            requestResourceData: dataToSave,
-        }));
-        throw error;
-    });
-    return { generatedEmail, generatedPassword };
-}
-
-export async function getAgentRequests(firestore: Firestore): Promise<AgentRequest[]> {
-    const requestsCol = collection(firestore, 'agentRequests');
-    const q = query(requestsCol, orderBy('createdAt', 'desc'));
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as AgentRequest));
-}
-
-export async function approveAgentRequest(firestore: Firestore, requestId: string) {
-    const requestDocRef = doc(firestore, 'agentRequests', requestId);
-    await updateDoc(requestDocRef, { status: 'approved' }).catch(error => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: requestDocRef.path,
-            operation: 'update',
-            requestResourceData: { status: 'approved' },
-        }));
-        throw error;
-    });
-}
-
-
-export async function rejectAgentRequest(firestore: Firestore, requestId: string) {
-    const requestDocRef = doc(firestore, 'agentRequests', requestId);
-    await updateDoc(requestDocRef, { status: 'rejected' }).catch(error => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: requestDocRef.path,
-            operation: 'update',
-            requestResourceData: { status: 'rejected' },
-        }));
-        throw error;
     });
 }

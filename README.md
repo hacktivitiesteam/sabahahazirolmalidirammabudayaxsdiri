@@ -106,6 +106,14 @@ Layihənin hazırlanması zamanı müasir və effektiv veb texnologiyalardan ist
 # herseyibitiremreensonfunklar
 # herseyibitiremreensonfunklar
 # yeni-super-muper
-# sadiq_bey_ui_ux
-# sadiq_bey_ui_ux
-# sadiq_bey_ui_ux
+# last-subheli-
+# last-subheli-
+# TUR-SM-HELPER-F-N-SH
+# TUR-SM-HELPER-F-N-SH
+# turism-helper-mvp
+# turism-helper-mvp
+# turism-helper-mvp
+# turism-helper-mvp
+# 27-kas
+# 27-kas
+# new

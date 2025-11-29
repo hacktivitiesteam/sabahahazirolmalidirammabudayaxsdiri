@@ -3,8 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { getInfoItemById, getMountainData } from '@/lib/firebase-actions';
-import { InfoItem, Mountain } from '@/lib/definitions';
+import { getInfoItemById, getCountryData } from '@/lib/firebase-actions';
+import { InfoItem, Country } from '@/lib/definitions';
 import AppHeader from '@/components/app/app-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import ReservationForm from '@/components/app/reservation-form';
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Star, ArrowLeft } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 
-type Lang = 'az' | 'en';
+type Lang = 'az' | 'en' | 'ru';
 
 export default function ReservationPage() {
   const params = useParams();
@@ -22,7 +22,7 @@ export default function ReservationPage() {
   const firestore = useFirestore();
   
   const [item, setItem] = useState<InfoItem | null>(null);
-  const [mountain, setMountain] = useState<Mountain | null>(null);
+  const [country, setCountry] = useState<Country | null>(null);
   const [loading, setLoading] = useState(true);
   const [lang, setLang] = useState<Lang>('az');
 
@@ -48,8 +48,8 @@ export default function ReservationPage() {
         const itemData = await getInfoItemById(firestore, itemId);
         setItem(itemData);
         if (itemData) {
-            const mountainData = await getMountainData(firestore, itemData.mountainSlug);
-            setMountain(mountainData);
+            const countryData = await getCountryData(firestore, itemData.countrySlug);
+            setCountry(countryData);
         }
       } catch (error) {
         console.error("Failed to load item data:", error);
@@ -63,6 +63,7 @@ export default function ReservationPage() {
   const t = {
     az: { back: 'Geri', not_found: 'Məkan tapılmadı.', hotel: 'Otel', restaurant: 'Restoran', details: 'Rezervasiya Detalları' },
     en: { back: 'Back', not_found: 'Location not found.', hotel: 'Hotel', restaurant: 'Restaurant', details: 'Reservation Details' },
+    ru: { back: 'Назад', not_found: 'Место не найдено.', hotel: 'Отель', restaurant: 'Ресторан', details: 'Детали бронирования' },
   }[pageLang];
 
 
@@ -95,8 +96,8 @@ export default function ReservationPage() {
     );
   }
   
-  const name = (pageLang === 'en' && item.name_en) ? item.name_en : item.name;
-  const description = (pageLang === 'en' && item.description_en) ? item.description_en : item.description;
+  const name = (pageLang === 'en' && item.name_en) ? item.name_en : (pageLang === 'ru' && item.name_ru) ? item.name_ru : item.name;
+  const description = (pageLang === 'en' && item.description_en) ? item.description_en : (pageLang === 'ru' && item.description_ru) ? item.description_ru : item.description;
 
   return (
     <>
