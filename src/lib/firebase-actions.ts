@@ -31,7 +31,7 @@ async function createAuthUser(email: string, password: string): Promise<string> 
     return userCredential.user.uid;
 }
 
-export async function createUserProfile(db: Firestore, data: Omit<UserProfile, 'email' | 'balance'> & { email: string; password?: string; referredBy?: string }) {
+export async function createUserProfile(db: Firestore, data: Omit<UserProfile, 'email' | 'balance' | 'referralBonusClaimed'> & { email: string; password?: string; referredBy?: string }) {
     if (!data.password) throw new Error("Password is required to create a user.");
     const userId = await createAuthUser(data.email, data.password);
 
@@ -42,6 +42,7 @@ export async function createUserProfile(db: Firestore, data: Omit<UserProfile, '
         email: data.email,
         role: 'user',
         balance: 0,
+        referralBonusClaimed: false,
         emergencyContactName: data.emergencyContactName,
         emergencyContactPhone: data.emergencyContactPhone,
         name: data.name,
@@ -61,6 +62,12 @@ export async function createUserProfile(db: Firestore, data: Omit<UserProfile, '
         createdAt: serverTimestamp(),
     };
     batch.set(welcomeCouponRef, welcomeCoupon);
+
+    // Give 50 points to the referrer if exists
+    if (data.referredBy) {
+        const referrerRef = doc(db, 'users', data.referredBy);
+        batch.update(referrerRef, { balance: increment(50) });
+    }
 
     Object.keys(profileData).forEach(key => {
         const k = key as keyof UserProfile;
@@ -87,15 +94,13 @@ export async function createAgentProfile(db: Firestore, data: Omit<Company, 'id'
 
     // 1. Create user profile
     const userDocRef = doc(db, 'users', userId);
-    const userProfileData: UserProfile = {
+    const userProfileData: Partial<UserProfile> = {
         email: data.email,
         role: 'agent',
         balance: 0,
         name: data.companyName,
-        emergencyContactName: 'N/A',
-        emergencyContactPhone: 'N/A'
     };
-    batch.set(userDocRef, userProfileData);
+    batch.set(userDocRef, userProfileData, { merge: true });
 
     // 2. Create company profile
     const companyDocRef = doc(collection(db, 'companies'));

@@ -14,7 +14,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, User as UserIcon, Ticket, Gift, Users, Copy, Wallet, GiftIcon } from 'lucide-react';
+import { Loader2, User as UserIcon, Ticket, Gift, Users, Copy, Wallet, GiftIcon, Check } from 'lucide-react';
 import AppHeader from '@/components/app/app-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { increment } from 'firebase/firestore';
@@ -178,19 +178,23 @@ function CouponsTab({ onClaim }: { onClaim: (points: number) => void }) {
     );
 }
 
-function TasksTab({ onTaskComplete }: { onTaskComplete: () => void }) {
+function TasksTab({ profile, onTaskComplete }: { profile: UserProfile | null, onTaskComplete: () => void }) {
     const { user } = useUser();
     const firestore = useFirestore();
     const { toast } = useToast();
     const referralLink = user ? `${window.location.origin}/register/user?ref=${user.uid}` : '';
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    const isBonusClaimed = profile?.referralBonusClaimed || false;
+
     const copyToClipboard = async () => {
-        if (!user || !firestore) return;
+        if (!user || !firestore || isBonusClaimed || isSubmitting) return;
+        
         setIsSubmitting(true);
         try {
             await updateUserProfile(firestore, user.uid, {
-                balance: increment(50)
+                balance: increment(50),
+                referralBonusClaimed: true
             });
             navigator.clipboard.writeText(referralLink);
             toast({ title: "Təbriklər!", description: "Link kopyalandı və balansınıza 50 xal əlavə olundu." });
@@ -215,9 +219,11 @@ function TasksTab({ onTaskComplete }: { onTaskComplete: () => void }) {
                             <h4 className="font-semibold text-lg">Dostunu Dəvət Et</h4>
                             <p className="text-muted-foreground mt-1">Bu linki kopyalaraq <span className="font-bold text-primary">50 XAL</span> qazanın!</p>
                         </div>
-                         <Button onClick={copyToClipboard} className="mt-4 md:mt-0" disabled={isSubmitting}>
-                            {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Copy className="mr-2 h-4 w-4" />}
-                            Linki Kopyala
+                         <Button onClick={copyToClipboard} className="mt-4 md:mt-0" disabled={isSubmitting || isBonusClaimed}>
+                            {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 
+                            : isBonusClaimed ? <Check className="mr-2 h-4 w-4" /> 
+                            : <Copy className="mr-2 h-4 w-4" />}
+                            {isBonusClaimed ? 'Link Kopyalandı!' : 'Linki Kopyala'}
                         </Button>
                     </div>
                     <Input readOnly value={referralLink} className="mt-4 bg-muted" />
@@ -297,7 +303,7 @@ function ProfilePageContents() {
                             <CouponsTab onClaim={handleBalanceUpdate} />
                         </TabsContent>
                         <TabsContent value="tasks" className="mt-6">
-                            <TasksTab onTaskComplete={handleBalanceUpdate} />
+                            <TasksTab profile={profile} onTaskComplete={handleBalanceUpdate} />
                         </TabsContent>
                     </Tabs>
                 </div>

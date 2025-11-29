@@ -90,6 +90,7 @@ export const UserProfileSchema = z.object({
   role: z.enum(['user', 'agent', 'admin']),
   balance: z.number().default(0),
   referredBy: z.string().optional(),
+  referralBonusClaimed: z.boolean().default(false),
   emergencyContactName: z.string(),
   emergencyContactPhone: z.string(),
   name: z.string().optional(),
