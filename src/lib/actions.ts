@@ -1,10 +1,7 @@
 'use server';
 
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { AUTH_TOKEN_COOKIE } from './constants';
-import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
-import { initializeFirebase } from '@/firebase';
 
 // This function is for the admin login
 export async function login(prevState: any, formData: FormData) {

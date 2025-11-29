@@ -13,36 +13,44 @@ import { Mountain as MountainIcon, UtensilsCrossed, MapPinned, Globe, Repeat, Ar
 import AppHeader from '@/components/app/app-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, useUser } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { useReadingMode } from '@/components/app/reading-mode-provider';
 import { cn } from '@/lib/utils';
 import { useAnimation } from '@/components/app/animation-provider';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
-import { doc, getDoc } from 'firebase/firestore';
 
 function ProfileCompletionAlert({ lang }: { lang: 'az' | 'en' }) {
-    const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
     const [isProfileComplete, setIsProfileComplete] = useState(true);
+    const [userId, setUserId] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        if (user && firestore) {
+        const id = localStorage.getItem('user_id');
+        setUserId(id);
+    }, []);
+
+    useEffect(() => {
+        if (userId && firestore) {
             const checkProfile = async () => {
-                const profile = await getUserProfile(firestore, user.uid);
-                // Profile is incomplete if any of the voluntary fields are missing
+                setIsLoading(true);
+                const profile = await getUserProfile(firestore, userId);
                 if (!profile || !profile.gender || !profile.age || !profile.family) {
                     setIsProfileComplete(false);
                 } else {
                     setIsProfileComplete(true);
                 }
+                setIsLoading(false);
             };
             checkProfile();
+        } else {
+            setIsLoading(false);
         }
-    }, [user, firestore]);
+    }, [userId, firestore]);
 
-    if (isUserLoading || isProfileComplete || !user) {
+    if (isLoading || isProfileComplete || !userId) {
         return null;
     }
 

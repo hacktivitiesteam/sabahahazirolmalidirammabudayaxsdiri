@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useState, Suspense, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSearchParams } from 'next/navigation';
-import { useAuth, useFirestore, useUser } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { getUserProfile, updateUserProfile } from '@/lib/firebase-actions';
 import { UserProfile, UserProfileSchema } from '@/lib/definitions';
 import { useToast } from '@/hooks/use-toast';
@@ -21,10 +21,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 type Lang = 'az' | 'en';
 
 function ProfileForm() {
-    const { user } = useUser();
     const firestore = useFirestore();
     const { toast } = useToast();
     const [loading, setLoading] = useState(true);
+    const [userId, setUserId] = useState<string | null>(null);
+
+    useEffect(() => {
+        const id = localStorage.getItem('user_id');
+        setUserId(id);
+    }, []);
 
     const form = useForm<UserProfile>({
         resolver: zodResolver(UserProfileSchema),
@@ -32,24 +37,21 @@ function ProfileForm() {
     });
 
     useEffect(() => {
-        if (user && firestore) {
+        if (userId && firestore) {
             setLoading(true);
-            getUserProfile(firestore, user.uid).then(profile => {
+            getUserProfile(firestore, userId).then(profile => {
                 if (profile) {
                     form.reset(profile);
-                } else {
-                    // Pre-fill email if profile is new
-                    form.reset({ email: user.email || undefined });
                 }
                 setLoading(false);
-            });
+            }).catch(() => setLoading(false));
         }
-    }, [user, firestore, form]);
+    }, [userId, firestore, form]);
     
     async function onSubmit(values: UserProfile) {
-        if (!user || !firestore) return;
+        if (!userId || !firestore) return;
         try {
-            await updateUserProfile(firestore, user.uid, values);
+            await updateUserProfile(firestore, userId, values);
             toast({ title: "Uğurlu!", description: "Profil məlumatlarınız yeniləndi." });
         } catch (error: any) {
             toast({ variant: 'destructive', title: 'Xəta', description: error.message });
@@ -103,7 +105,7 @@ function ProfileForm() {
                                 <FormMessage /></FormItem>
                             )} />
                              <FormField control={form.control} name="age" render={({ field }) => (
-                                <FormItem><FormLabel>Yaş</FormLabel><FormControl><Input type="number" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Yaş</FormLabel><FormControl><Input type="number" {...field} value={field.value || ''} onChange={e => field.onChange(parseInt(e.target.value, 10) || '')} /></FormControl><FormMessage /></FormItem>
                             )} />
                              <FormField control={form.control} name="family" render={({ field }) => (
                                 <FormItem><FormLabel>Ailə</FormLabel>

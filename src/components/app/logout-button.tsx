@@ -3,17 +3,30 @@
 import { Button } from '@/components/ui/button';
 import { LogOut, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { logout } from '@/lib/actions';
 import { useTransition } from 'react';
+import { AUTH_TOKEN_COOKIE } from '@/lib/constants';
+import { DropdownMenuItem } from '../ui/dropdown-menu';
 
 export function LogoutButton({ isDropdownItem = false }: { isDropdownItem?: boolean }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const handleLogout = () => {
-    startTransition(async () => {
-      await logout();
-      router.push('/admin/login');
+    startTransition(() => {
+      // Clear the authentication cookie
+      document.cookie = `${AUTH_TOKEN_COOKIE}=; path=/; max-age=-1`;
+      localStorage.removeItem('user_id');
+
+      // Dispatch a custom event to notify other components (like the header)
+      window.dispatchEvent(new CustomEvent('auth-change'));
+      
+      const isAdminLogout = window.location.pathname.startsWith('/admin');
+      
+      if (isAdminLogout) {
+          router.push('/admin/login');
+      } else {
+          router.push('/login');
+      }
       router.refresh();
     });
   };
@@ -31,13 +44,9 @@ export function LogoutButton({ isDropdownItem = false }: { isDropdownItem?: bool
 
   if (isDropdownItem) {
     return (
-      <button
-        onClick={handleLogout}
-        disabled={isPending}
-        className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 w-full text-red-500 focus:bg-red-500/10 focus:text-red-500"
-      >
-        {content}
-      </button>
+      <DropdownMenuItem onSelect={(e) => { e.preventDefault(); handleLogout(); }} className="text-red-500 focus:bg-red-500/10 focus:text-red-500">
+         {content}
+      </DropdownMenuItem>
     );
   }
 

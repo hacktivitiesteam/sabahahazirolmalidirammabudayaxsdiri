@@ -12,8 +12,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Globe, UserPlus, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/firebase';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { createUserProfile } from '@/lib/firebase-actions';
 import { useFirestore } from '@/firebase';
 
@@ -36,7 +34,6 @@ const formSchema = z.object({
 
 
 export default function RegisterUserPage() {
-  const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
@@ -54,24 +51,19 @@ export default function RegisterUserPage() {
   const { isSubmitting } = form.formState;
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!auth || !firestore) {
+    if (!firestore) {
         toast({ variant: 'destructive', title: 'Xəta', description: 'Firebase yüklənməyib.' });
         return;
     }
     
     try {
-        const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-        const userId = userCredential.user.uid;
-
-        const { password, ...profileData } = values;
-
-        await createUserProfile(firestore, userId, { ...profileData, role: 'user' });
+        const userId = await createUserProfile(firestore, { ...values, role: 'user' });
 
         toast({
             title: 'Qeydiyyat uğurludur!',
-            description: 'Hesabınız yaradıldı. Ana səhifəyə yönləndirilirsiniz...'
+            description: 'Hesabınız yaradıldı. Zəhmət olmasa, daxil olun.'
         });
-        router.push('/home');
+        router.push('/login');
 
     } catch (error: any) {
         toast({

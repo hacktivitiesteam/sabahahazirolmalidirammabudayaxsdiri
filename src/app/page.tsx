@@ -1,22 +1,24 @@
 'use client';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser } from '@/firebase';
 import { Loader2 } from 'lucide-react';
+import { AUTH_TOKEN_COOKIE } from '@/lib/constants';
 
 export default function WelcomePage() {
   const router = useRouter();
-  const { user, isUserLoading } = useUser();
 
   useEffect(() => {
-    if (!isUserLoading) {
-      if (user) {
-        router.replace('/home');
-      } else {
-        router.replace('/login');
-      }
+    // Simple check for cookie existence on the client
+    const token = document.cookie.split('; ').find(row => row.startsWith(`${AUTH_TOKEN_COOKIE}=`));
+
+    if (token) {
+      // A more robust check might decode the token to check role
+      // For now, we assume if a token exists, they go to home
+      router.replace('/home');
+    } else {
+      router.replace('/login');
     }
-  }, [user, isUserLoading, router]);
+  }, [router]);
 
   return (
     <div className="flex h-screen items-center justify-center">
