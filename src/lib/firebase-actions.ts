@@ -23,12 +23,23 @@ import { FirestorePermissionError } from '@/firebase/errors';
 // --- User Profile Actions ---
 
 export async function createUserProfile(db: Firestore, data: UserProfile): Promise<string> {
+    const dataToSave: Partial<UserProfile> = { ...data };
+    
+    // Remove undefined fields before sending to Firestore
+    Object.keys(dataToSave).forEach(key => {
+        const userKey = key as keyof UserProfile;
+        if (dataToSave[userKey] === undefined) {
+            delete dataToSave[userKey];
+        }
+    });
+
     const usersCol = collection(db, 'users');
-    const docRef = await addDoc(usersCol, data).catch(error => {
+    const docRef = await addDoc(usersCol, dataToSave).catch(error => {
+        console.error("Firebase error details:", error);
         errorEmitter.emit('permission-error', new FirestorePermissionError({
             path: usersCol.path,
             operation: 'create',
-            requestResourceData: data,
+            requestResourceData: dataToSave,
         }));
         throw error;
     });
@@ -51,7 +62,14 @@ export async function getUserProfile(db: Firestore, userId: string): Promise<Use
     const userDocRef = doc(db, 'users', userId);
     const docSnap = await getDoc(userDocRef);
     if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() } as UserProfile;
+        const data = docSnap.data();
+        return { 
+          email: data.email, 
+          role: data.role, 
+          emergencyContactName: data.emergencyContactName, 
+          emergencyContactPhone: data.emergencyContactPhone, 
+          ...data 
+        } as UserProfile;
     }
     return null;
 }
@@ -301,27 +319,13 @@ export async function getAgentRequests(firestore: Firestore): Promise<AgentReque
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as AgentRequest));
 }
 
-export async function approveAgentRequest(firestore: Firestore, requestId: string, email: string, password: string) {
+export async function approveAgentRequest(firestore: Firestore, requestId: string) {
     const requestDocRef = doc(firestore, 'agentRequests', requestId);
-    const batch = writeBatch(firestore);
-
-    // This is a simulation. A real app would use server-side logic (e.g., Cloud Functions)
-    // to securely create an auth user and then update the Firestore documents.
-    // We are only updating the status here as requested.
-    batch.update(requestDocRef, { status: 'approved' });
-    
-    // We also need to create a corresponding user profile for the agent
-    const userProfileRef = doc(firestore, 'users', requestId); // Use request ID as user ID for simplicity
-    batch.set(userProfileRef, {
-        email: email,
-        role: 'agent',
-        // Add other relevant fields if necessary
-    });
-
-    await batch.commit().catch(error => {
+    await updateDoc(requestDocRef, { status: 'approved' }).catch(error => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: `batch write for ${requestDocRef.path}`,
-            operation: 'write',
+            path: requestDocRef.path,
+            operation: 'update',
+            requestResourceData: { status: 'approved' },
         }));
         throw error;
     });
