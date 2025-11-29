@@ -31,7 +31,14 @@ service cloud.firestore {
       // A user can read and write their own profile
       allow read, update, delete: if request.auth != null && request.auth.uid == userId;
       // Anyone authenticated can create a profile document (on signup)
-      allow create: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null;
+    }
+
+    // Agent registration requests can be created by anyone
+    match /agentRequests/{requestId} {
+      allow create: if true;
+      // Only admins should be able to read/update/delete requests
+      allow read, update, delete: if false; 
     }
 
     function isSignedIn() {

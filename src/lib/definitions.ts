@@ -87,6 +87,7 @@ export type TtsOutput = z.infer<typeof TtsOutputSchema>;
 
 export const UserProfileSchema = z.object({
   email: z.string().email(),
+  role: z.enum(['user', 'agent']).default('user'),
   emergencyContactName: z.string(),
   emergencyContactPhone: z.string(),
   name: z.string().optional(),
@@ -102,3 +103,18 @@ export const UserProfileSchema = z.object({
 });
 
 export type UserProfile = z.infer<typeof UserProfileSchema>;
+
+export const AgentRequestSchema = z.object({
+    firstName: z.string().min(2, "Ad ən azı 2 hərf olmalıdır."),
+    lastName: z.string().min(2, "Soyad ən azı 2 hərf olmalıdır."),
+    companyName: z.string().min(2, "Şirkət adı ən azı 2 hərf olmalıdır."),
+    contactInfo: z.string().min(5, "Əlaqə məlumatı daxil edin."),
+    purpose: z.string().min(10, "Məqsəd ən azı 10 hərf olmalıdır."),
+    serviceCount: z.coerce.number().min(1, "Servis sayı ən azı 1 olmalıdır.").max(10, "Maksimum 10 servis əlavə edə bilərsiniz."),
+    status: z.enum(['pending', 'approved', 'rejected']).default('pending'),
+    generatedEmail: z.string().email().optional(),
+    generatedPassword: z.string().optional(),
+    createdAt: z.any().optional(),
+});
+
+export type AgentRequest = z.infer<typeof AgentRequestSchema> & { id: string };
