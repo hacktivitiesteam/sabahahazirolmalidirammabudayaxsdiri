@@ -14,7 +14,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, User as UserIcon, Ticket, Gift } from 'lucide-react';
+import { Loader2, User as UserIcon, Ticket, Gift, Users, Copy } from 'lucide-react';
 import AppHeader from '@/components/app/app-header';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -127,6 +127,11 @@ function ProfileForm() {
 }
 
 function CouponsTab() {
+    // This is mock data. In a real app, you would fetch this from Firestore.
+    const coupons = [
+        { id: '1', code: 'WELCOME10', description: 'İlk qeydiyyat üçün 10 XAL hədiyyə!', type: 'welcome' },
+    ];
+    
     return (
         <Card>
             <CardHeader>
@@ -134,14 +139,63 @@ function CouponsTab() {
                 <CardDescription>Qazandığınız kuponlar burada göstəriləcək.</CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="flex flex-col items-center justify-center text-center p-12 border-2 border-dashed rounded-lg">
-                    <Gift className="h-16 w-16 text-muted-foreground mb-4" />
-                    <h3 className="text-xl font-semibold">Hələlik heç bir kupon qazanmamısınız.</h3>
-                    <p className="text-muted-foreground mt-2">İlk yürüşünüzü tamamlayaraq kupon əldə edə bilərsiniz!</p>
-                </div>
+                {coupons.length > 0 ? (
+                    <div className="space-y-4">
+                        {coupons.map(coupon => (
+                             <div key={coupon.id} className="flex items-center justify-between p-4 border rounded-lg bg-secondary/50">
+                                <div>
+                                    <p className="font-semibold text-primary">{coupon.code}</p>
+                                    <p className="text-sm text-muted-foreground">{coupon.description}</p>
+                                </div>
+                                <Gift className="h-8 w-8 text-primary" />
+                             </div>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="flex flex-col items-center justify-center text-center p-12 border-2 border-dashed rounded-lg">
+                        <Gift className="h-16 w-16 text-muted-foreground mb-4" />
+                        <h3 className="text-xl font-semibold">Hələlik heç bir kupon qazanmamısınız.</h3>
+                        <p className="text-muted-foreground mt-2">Tapşırıqları yerinə yetirərək kuponlar əldə edə bilərsiniz!</p>
+                    </div>
+                )}
             </CardContent>
         </Card>
     );
+}
+
+function TasksTab() {
+    const { user } = useUser();
+    const { toast } = useToast();
+    const referralLink = user ? `${window.location.origin}/register/user?ref=${user.uid}` : '';
+
+    const copyToClipboard = () => {
+        navigator.clipboard.writeText(referralLink);
+        toast({ title: "Link Kopyalandı!", description: "Dəvət linkini dostlarınızla paylaşın." });
+    }
+
+    return (
+         <Card>
+            <CardHeader>
+                <CardTitle>Tapşırıqlar</CardTitle>
+                <CardDescription>Xal qazanmaq üçün tapşırıqları yerinə yetirin.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                <div className="p-6 border rounded-lg">
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+                         <div>
+                            <h4 className="font-semibold text-lg">Dostunu Dəvət Et</h4>
+                            <p className="text-muted-foreground mt-1">Bu link ilə qeydiyyatdan keçən hər dosta görə <span className="font-bold text-primary">50 XAL</span> qazanın!</p>
+                        </div>
+                         <Button onClick={copyToClipboard} className="mt-4 md:mt-0">
+                            <Copy className="mr-2 h-4 w-4" />
+                            Linki Kopyala
+                        </Button>
+                    </div>
+                    <Input readOnly value={referralLink} className="mt-4 bg-muted" />
+                </div>
+            </CardContent>
+        </Card>
+    )
 }
 
 
@@ -163,12 +217,15 @@ function ProfilePageContents() {
             <main className="container mx-auto px-4 py-8">
                 <div className="max-w-4xl mx-auto">
                     <Tabs defaultValue={tab} className="w-full">
-                        <TabsList className="grid w-full grid-cols-2">
+                        <TabsList className="grid w-full grid-cols-3">
                             <TabsTrigger value="profile">
                                 <UserIcon className="mr-2 h-4 w-4" /> Profil
                             </TabsTrigger>
                             <TabsTrigger value="coupons">
                                 <Ticket className="mr-2 h-4 w-4" /> Kuponlar
+                            </TabsTrigger>
+                             <TabsTrigger value="tasks">
+                                <Users className="mr-2 h-4 w-4" /> Tapşırıqlar
                             </TabsTrigger>
                         </TabsList>
                         <TabsContent value="profile" className="mt-6">
@@ -176,6 +233,9 @@ function ProfilePageContents() {
                         </TabsContent>
                         <TabsContent value="coupons" className="mt-6">
                             <CouponsTab />
+                        </TabsContent>
+                        <TabsContent value="tasks" className="mt-6">
+                            <TasksTab />
                         </TabsContent>
                     </Tabs>
                 </div>

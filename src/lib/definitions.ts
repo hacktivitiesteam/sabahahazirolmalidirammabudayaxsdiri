@@ -88,6 +88,8 @@ export type TtsOutput = z.infer<typeof TtsOutputSchema>;
 export const UserProfileSchema = z.object({
   email: z.string().email(),
   role: z.enum(['user', 'agent', 'admin']),
+  balance: z.number().default(0),
+  referredBy: z.string().optional(),
   emergencyContactName: z.string(),
   emergencyContactPhone: z.string(),
   name: z.string().optional(),
@@ -121,5 +123,15 @@ export type Tour = {
     durationHours: number;
     price: number;
     hasCoupon: boolean;
+    createdAt: any;
+}
+
+export type Coupon = {
+    id: string;
+    userId: string;
+    code: string;
+    description: string;
+    points: number;
+    isUsed: boolean;
     createdAt: any;
 }

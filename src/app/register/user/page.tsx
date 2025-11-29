@@ -11,9 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Globe, UserPlus, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useFirestore } from '@/firebase';
 import { createUserProfile } from '@/lib/firebase-actions';
+import { Suspense } from 'react';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Düzgün bir email daxil edin.' }),
@@ -24,19 +25,14 @@ const formSchema = z.object({
   gender: z.string().optional(),
   age: z.coerce.number().positive().optional(),
   family: z.coerce.number().optional(),
-  region: z.string().optional(),
-  trips_per_year: z.coerce.number().optional(),
-  avg_budget_per_year: z.coerce.number().optional(),
-  favorite_destination: z.string().optional(),
-  vacation_type: z.string().optional(),
-  travel_interest: z.coerce.number().min(1).max(5).optional(),
 });
 
-
-export default function RegisterUserPage() {
+function RegisterUserForm() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const searchParams = useSearchParams();
+  const ref = searchParams.get('ref');
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -57,7 +53,12 @@ export default function RegisterUserPage() {
     }
     
     try {
-        await createUserProfile(firestore, { ...values, role: 'user' });
+        const userData = { 
+            ...values, 
+            role: 'user' as const,
+            referredBy: ref || undefined
+        };
+        await createUserProfile(firestore, userData);
 
         toast({
             title: 'Qeydiyyat uğurludur!',
@@ -75,7 +76,6 @@ export default function RegisterUserPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
       <Card className="w-full max-w-lg">
         <CardHeader className="text-center">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -160,6 +160,15 @@ export default function RegisterUserPage() {
             </p>
         </CardFooter>
       </Card>
-    </div>
-  );
+  )
+}
+
+export default function RegisterUserPage() {
+    return (
+        <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
+           <Suspense fallback={<div>Loading...</div>}>
+                <RegisterUserForm />
+           </Suspense>
+        </div>
+    )
 }
