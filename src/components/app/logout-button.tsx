@@ -13,7 +13,7 @@ export function LogoutButton({ isDropdownItem = false }: { isDropdownItem?: bool
   const handleLogout = () => {
     startTransition(async () => {
       await logout();
-      router.push('/admin/login');
+      router.push('/login');
       router.refresh();
     });
   };
