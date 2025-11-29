@@ -15,6 +15,7 @@ export function LogoutButton({ isDropdownItem = false }: { isDropdownItem?: bool
     startTransition(() => {
       // Clear the authentication cookie
       document.cookie = `${AUTH_TOKEN_COOKIE}=; path=/; max-age=-1`;
+      // Clear the user identifier from localStorage
       localStorage.removeItem('user_id');
 
       // Dispatch a custom event to notify other components (like the header)
@@ -27,7 +28,8 @@ export function LogoutButton({ isDropdownItem = false }: { isDropdownItem?: bool
       } else {
           router.push('/login');
       }
-      router.refresh();
+      // Use router.refresh() if you need to force a server-side re-render,
+      // but push should be enough for client-side navigation and middleware to re-evaluate.
     });
   };
 

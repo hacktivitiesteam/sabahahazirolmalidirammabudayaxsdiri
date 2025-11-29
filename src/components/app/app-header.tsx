@@ -146,18 +146,23 @@ const AppHeader = ({ isAdmin = false, lang, setLang }: AppHeaderProps) => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Client-side check for the auth cookie
     const checkAuthStatus = () => {
+      // Check for cookie existence and user_id in localStorage
       const token = document.cookie.split('; ').find(row => row.startsWith(`${AUTH_TOKEN_COOKIE}=`));
-      setIsLoggedIn(!!token);
+      const userId = localStorage.getItem('user_id');
+      setIsLoggedIn(!!token && !!userId);
       setIsLoading(false);
     };
 
     checkAuthStatus();
 
-    // Listen for custom events that might change auth state
+    // Re-check on window focus to catch changes from other tabs
+    window.addEventListener('focus', checkAuthStatus);
+    // Listen for custom auth change events (e.g., from logout)
     window.addEventListener('auth-change', checkAuthStatus);
+
     return () => {
+      window.removeEventListener('focus', checkAuthStatus);
       window.removeEventListener('auth-change', checkAuthStatus);
     };
   }, []);
@@ -201,7 +206,7 @@ const AppHeader = ({ isAdmin = false, lang, setLang }: AppHeaderProps) => {
 
   const renderAuthSection = () => {
     if (isLoading) {
-        return null;
+        return <div className="h-10 w-48" />; // Placeholder to prevent layout shift
     }
 
     if (isLoggedIn) {
@@ -280,7 +285,7 @@ const AppHeader = ({ isAdmin = false, lang, setLang }: AppHeaderProps) => {
                      {!isAdmin && (
                         <div className="md:hidden">
                             <DropdownMenuSeparator />
-                            {isLoggedIn ? (
+                             {isLoading ? null : isLoggedIn ? (
                                 <>
                                     <DropdownMenuItem onSelect={() => router.push('/profile')}>
                                         {translations.my_account}
