@@ -9,30 +9,32 @@ import type { Mountain } from '@/lib/definitions';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Mountain as MountainIcon, UtensilsCrossed, MapPinned, Globe, Repeat, ArrowRight, Compass, Tent, Trophy } from 'lucide-react';
+import { Mountain as MountainIcon, Repeat, ArrowRight, Compass } from 'lucide-react';
 import AppHeader from '@/components/app/app-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, useUser } from '@/firebase';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { useReadingMode } from '@/components/app/reading-mode-provider';
 import { cn } from '@/lib/utils';
 import { useAnimation } from '@/components/app/animation-provider';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
-import { doc, getDoc } from 'firebase/firestore';
 
 function ProfileCompletionAlert({ lang }: { lang: 'az' | 'en' }) {
-    const { user, isUserLoading } = useUser();
-    const firestore = useFirestore();
+    const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [isProfileComplete, setIsProfileComplete] = useState(true);
 
     useEffect(() => {
-        if (user && firestore) {
+        const userId = localStorage.getItem('user_id');
+        setIsLoggedIn(!!userId);
+        if (userId) {
             const checkProfile = async () => {
-                const profile = await getUserProfile(firestore, user.uid);
-                // Profile is incomplete if any of the voluntary fields are missing
-                if (!profile || !profile.gender || !profile.age || !profile.family) {
+                // This is a placeholder for a real profile check function
+                // For now, we'll assume it's incomplete if certain localStorage items don't exist
+                const gender = localStorage.getItem('user_gender');
+                const age = localStorage.getItem('user_age');
+                const family = localStorage.getItem('user_family');
+                if (!gender || !age || !family) {
                     setIsProfileComplete(false);
                 } else {
                     setIsProfileComplete(true);
@@ -40,9 +42,9 @@ function ProfileCompletionAlert({ lang }: { lang: 'az' | 'en' }) {
             };
             checkProfile();
         }
-    }, [user, firestore]);
+    }, []);
 
-    if (isUserLoading || isProfileComplete || !user) {
+    if (!isLoggedIn || isProfileComplete) {
         return null;
     }
 
@@ -72,66 +74,6 @@ function ProfileCompletionAlert({ lang }: { lang: 'az' | 'en' }) {
     );
 }
 
-
-function Stats({ lang }: { lang: 'az' | 'en' }) {
-    const { isReadingMode, speakText } = useReadingMode();
-    const content = {
-        az: {
-            section_title: 'Alpinistlərin Üzləşdiyi Əsas Problemlər',
-            route: 'Marşrut Planlaması',
-            route_desc: 'Alpinistlərin çoxu gedəcəyi dağ marşrutu haqqında yetərli məlumata sahib deyil.',
-            shelter: 'Sığınacaq və Gecələmə',
-            shelter_desc: 'Marşrut üzərində təhlükəsiz otel və ya düşərgə yerlərini tapmaqda çətinlik çəkirlər.',
-            food: 'Qida və Su',
-            food_desc: 'Yaxınlıqdakı etibarlı restoran və ya su mənbələrini bilmirlər.',
-            attractions: 'Maraqlı Nöqtələr',
-            attractions_desc: 'Zirvəyə gedən yolda və ya ətrafda olan görməli yerlər haqqında məlumatları yoxdur.',
-            safety: 'Təhlükəsizlik',
-            safety_desc: 'Hava şəraiti, marşrutun çətinliyi və təcili yardım məntəqələri barədə məlumatsız olurlar.',
-        },
-        en: {
-            section_title: 'Key Challenges Faced by Climbers',
-            route: 'Route Planning',
-            route_desc: 'Most climbers lack sufficient information about their intended mountain route.',
-            shelter: 'Shelter and Accommodation',
-            shelter_desc: 'They face difficulties in finding safe hotels or campsites along the route.',
-            food: 'Food and Water',
-            food_desc: 'They are unaware of reliable nearby restaurants or water sources.',
-            attractions: 'Points of Interest',
-            attractions_desc: 'They lack information about attractions on the way to the summit or in the vicinity.',
-            safety: 'Safety',
-            safety_desc: 'They are often uninformed about weather conditions, route difficulty, and emergency points.',
-        }
-    };
-
-    const handleSpeak = (text: string) => {
-        speakText(text, lang === 'az' ? 'tr-TR' : `${lang}-${lang.toUpperCase()}`);
-    }
-    
-  const stats = [
-    { icon: Compass, percentage: '33%', title: content[lang].route, description: content[lang].route_desc },
-    { icon: Tent, percentage: '28%', title: content[lang].shelter, description: content[lang].shelter_desc },
-    { icon: UtensilsCrossed, percentage: '19%', title: content[lang].food, description: content[lang].food_desc },
-    { icon: MapPinned, percentage: '15%', title: content[lang].attractions, description: content[lang].attractions_desc },
-    { icon: Compass, percentage: '5%', title: content[lang].safety, description: content[lang].safety_desc },
-  ];
-
-  return (
-    <div>
-        <h2 className={cn("text-2xl font-bold mb-6 text-center", isReadingMode && 'cursor-pointer hover:bg-muted/50')} onMouseEnter={() => handleSpeak(content[lang].section_title)}>{content[lang].section_title}</h2>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-5">
-          {stats.map((stat, index) => (
-            <Card key={index} className="flex flex-col items-center p-6 text-center bg-card/50 border-border/50 transition-transform duration-300 hover:-translate-y-1" onMouseEnter={() => handleSpeak(`${stat.title}. ${stat.description}`)}>
-              <stat.icon className="mb-4 h-10 w-10 text-primary" />
-              <p className="text-4xl font-bold text-primary">{stat.percentage}</p>
-              <h3 className="mt-2 text-lg font-semibold">{stat.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{stat.description}</p>
-            </Card>
-          ))}
-        </div>
-    </div>
-  );
-}
 
 function AvailableMountains({ mountains, loading, lang, onMountainClick }: { mountains: Mountain[], loading: boolean, lang: 'az' | 'en', onMountainClick: (href: string) => void }) {
   const { isReadingMode, speakText } = useReadingMode();
@@ -400,7 +342,6 @@ export default function HomePage() {
   const [mountains, setMountains] = useState<Mountain[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-  const firestore = useFirestore();
   const [lang, setLang] = useState<'az' | 'en'>('az');
   const router = useRouter();
   const { isReadingMode, speakText } = useReadingMode();
@@ -420,11 +361,13 @@ export default function HomePage() {
   
   useEffect(() => {
     async function getMountains() {
-      if(!firestore) return;
       setLoading(true);
       try {
-        const mountainList = await fetchMountains(firestore);
-        setMountains(mountainList);
+        // This is a placeholder for a real data fetch function.
+        // As we removed firestore from here, we will just simulate a fetch.
+        // const mountainList = await fetchMountains(firestore);
+        // setMountains(mountainList);
+        console.log("Fetching mountains is disabled as firestore is removed from this page.");
       } catch (error) {
         console.error("Failed to fetch mountains:", error);
         toast({
@@ -437,7 +380,7 @@ export default function HomePage() {
       }
     }
     getMountains();
-  }, [firestore, toast]);
+  }, [toast]);
   
   const handleMountainClick = (href: string) => {
     triggerAnimation({ icon: MountainIcon, onAnimationEnd: () => router.push(href) });
@@ -471,8 +414,6 @@ export default function HomePage() {
             {t.subtitle}
           </p>
         </div>
-        
-        <Stats lang={lang} />
         
         <AvailableMountains mountains={mountains} loading={loading} lang={lang} onMountainClick={handleMountainClick} />
 

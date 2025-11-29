@@ -2,32 +2,33 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { AUTH_TOKEN_COOKIE } from './lib/constants';
 
-const protectedRoutes = ['/home', '/profile', '/scoreboard', '/tour', '/communication-aid'];
-const authRoutes = ['/login', '/register'];
-
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get(AUTH_TOKEN_COOKIE)?.value;
+  const userRole = request.cookies.get('user_role')?.value;
 
-  const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
-  const isAuthRoute = authRoutes.includes(pathname);
   const isAdminRoute = pathname.startsWith('/admin');
+  const isAgentRoute = pathname.startsWith('/guide');
+  const isAuthRoute = ['/login', '/register', '/register/user', '/register/agent'].includes(pathname);
 
   // Handle Admin routes
-  if (isAdminRoute && pathname !== '/admin/login' && !token) {
+  if (isAdminRoute && pathname !== '/admin/login' && userRole !== 'admin') {
     return NextResponse.redirect(new URL('/admin/login', request.url));
   }
-  if (pathname === '/admin/login' && token) {
+  if (pathname === '/admin/login' && userRole === 'admin') {
      return NextResponse.redirect(new URL('/admin', request.url));
   }
 
-  // Handle User routes
-  if (isProtectedRoute && !token) {
-    return NextResponse.redirect(new URL('/login', request.url));
+  // Handle Agent routes
+  if (isAgentRoute && userRole !== 'agent') {
+      return NextResponse.redirect(new URL('/login', request.url));
   }
 
+  // If a logged in user (any role) tries to access an auth page, redirect them
   if (isAuthRoute && token) {
-    return NextResponse.redirect(new URL('/home', request.url));
+      if (userRole === 'admin') return NextResponse.redirect(new URL('/admin', request.url));
+      if (userRole === 'agent') return NextResponse.redirect(new URL('/guide', request.url));
+      return NextResponse.redirect(new URL('/home', request.url));
   }
 
   return NextResponse.next();
