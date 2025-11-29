@@ -14,22 +14,18 @@ export function LogoutButton({ isDropdownItem = false }: { isDropdownItem?: bool
   const handleLogout = () => {
     startTransition(() => {
       // Clear the authentication cookie
-      document.cookie = `${AUTH_TOKEN_COOKIE}=; path=/; max-age=-1`;
+      document.cookie = `${AUTH_TOKEN_COOKIE}=; path=/; max-age=-1;`;
       // Clear the user identifier from localStorage
       localStorage.removeItem('user_id');
-
-      // Dispatch a custom event to notify other components (like the header)
-      window.dispatchEvent(new CustomEvent('auth-change'));
       
       const isAdminLogout = window.location.pathname.startsWith('/admin');
       
+      // We need to fully reload the page to make sure the server-side `cookies()` store is updated
       if (isAdminLogout) {
-          router.push('/admin/login');
+          window.location.href = '/admin/login';
       } else {
-          router.push('/login');
+          window.location.href = '/login';
       }
-      // Use router.refresh() if you need to force a server-side re-render,
-      // but push should be enough for client-side navigation and middleware to re-evaluate.
     });
   };
 

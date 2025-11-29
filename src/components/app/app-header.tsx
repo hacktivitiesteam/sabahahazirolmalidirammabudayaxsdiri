@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { Button } from '../ui/button';
 import { Globe, Languages, Check, Headset, Ear, PenSquare, Moon, Sun, Laptop, Menu, LogIn, UserPlus, User as UserIcon } from 'lucide-react';
 import ContactUs from './contact-us';
@@ -15,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { cn } from '@/lib/utils';
 import { useAnimation } from '../app/animation-provider';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useReadingMode } from './reading-mode-provider';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
@@ -55,7 +56,7 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ currentLang, setLan
                 {languages.map((lang) => (
                     <DropdownMenuItem key={lang.code} onSelect={(e) => handleLanguageChange(e, lang.code)}>
                         <span className={cn("flex w-full items-center justify-between", currentLang === lang.code && "font-bold")}>
-                            <span>{lang.flag} {lang.name === 'AZ' ? 'Azərbaycanca' : 'English'}</span>
+                            <span>{lang.name === 'AZ' ? 'Azərbaycanca' : 'English'}</span>
                             {currentLang === lang.code && <Check className="h-4 w-4" />}
                         </span>
                     </DropdownMenuItem>
@@ -140,32 +141,86 @@ interface AppHeaderProps {
     setLang?: (lang: 'az' | 'en') => void;
 }
 
+const AuthSection = ({ isLoggedIn, translations }: { isLoggedIn: boolean; translations: any }) => {
+    const router = useRouter();
+
+    if (isLoggedIn) {
+        return (
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost">
+                        <UserIcon className="mr-2" />
+                        {translations.profile}
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => router.push('/profile')}>
+                        {translations.my_account}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => router.push('/profile?tab=coupons')}>
+                        {translations.coupons}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <LogoutButton />
+                </DropdownMenuContent>
+            </DropdownMenu>
+        );
+    }
+
+    return (
+        <div className="flex items-center gap-2">
+            <Button asChild>
+                <Link href="/register">
+                    <UserPlus className="mr-2" />
+                    {translations.signup}
+                </Link>
+            </Button>
+            <Button variant="ghost" asChild>
+                <Link href="/login">
+                    <LogIn className="mr-2" />
+                    {translations.login}
+                </Link>
+            </Button>
+        </div>
+    );
+};
+
+const MobileAuthSection = ({ isLoggedIn, translations }: { isLoggedIn: boolean; translations: any }) => {
+    const router = useRouter();
+
+    if (isLoggedIn) {
+        return (
+            <>
+                <DropdownMenuItem onSelect={() => router.push('/profile')}>
+                    {translations.my_account}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => router.push('/profile?tab=coupons')}>
+                    {translations.coupons}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <LogoutButton isDropdownItem />
+            </>
+        );
+    }
+
+    return (
+        <>
+            <DropdownMenuItem onSelect={() => router.push('/register')}>
+                <UserPlus className="mr-2" />
+                {translations.signup}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => router.push('/login')}>
+                <LogIn className="mr-2" />
+                {translations.login}
+            </DropdownMenuItem>
+        </>
+    );
+};
+
+
 const AppHeader = ({ isAdmin = false, lang, setLang }: AppHeaderProps) => {
-  const router = useRouter();
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const checkAuthStatus = () => {
-      // Check for cookie existence and user_id in localStorage
-      const token = document.cookie.split('; ').find(row => row.startsWith(`${AUTH_TOKEN_COOKIE}=`));
-      const userId = localStorage.getItem('user_id');
-      setIsLoggedIn(!!token && !!userId);
-      setIsLoading(false);
-    };
-
-    checkAuthStatus();
-
-    // Re-check on window focus to catch changes from other tabs
-    window.addEventListener('focus', checkAuthStatus);
-    // Listen for custom auth change events (e.g., from logout)
-    window.addEventListener('auth-change', checkAuthStatus);
-
-    return () => {
-      window.removeEventListener('focus', checkAuthStatus);
-      window.removeEventListener('auth-change', checkAuthStatus);
-    };
-  }, []);
+  const cookieStore = cookies();
+  const isLoggedIn = cookieStore.has(AUTH_TOKEN_COOKIE);
     
     const t = (lang: 'az' | 'en' = 'az') => ({
       az: {
@@ -204,52 +259,6 @@ const AppHeader = ({ isAdmin = false, lang, setLang }: AppHeaderProps) => {
     
   const translations = t(lang);
 
-  const renderAuthSection = () => {
-    if (isLoading) {
-        return <div className="h-10 w-48" />; // Placeholder to prevent layout shift
-    }
-
-    if (isLoggedIn) {
-        return (
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost">
-                        <UserIcon className="mr-2" />
-                        {translations.profile}
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => router.push('/profile')}>
-                        {translations.my_account}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => router.push('/profile?tab=coupons')}>
-                        {translations.coupons}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <LogoutButton isDropdownItem={true} />
-                </DropdownMenuContent>
-            </DropdownMenu>
-        );
-    }
-
-    return (
-        <div className="flex items-center gap-2">
-            <Button asChild>
-                <Link href="/register">
-                    <UserPlus className="mr-2" />
-                    {translations.signup}
-                </Link>
-            </Button>
-            <Button variant="ghost" asChild>
-                <Link href="/login">
-                    <LogIn className="mr-2" />
-                    {translations.login}
-                </Link>
-            </Button>
-        </div>
-    );
-  };
-
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
@@ -263,7 +272,7 @@ const AppHeader = ({ isAdmin = false, lang, setLang }: AppHeaderProps) => {
         <nav className="flex items-center gap-4">
           {!isAdmin && (
             <div className="hidden md:flex items-center gap-2">
-                {renderAuthSection()}
+                <AuthSection isLoggedIn={isLoggedIn} translations={translations} />
             </div>
           )}
              <DropdownMenu>
@@ -275,9 +284,11 @@ const AppHeader = ({ isAdmin = false, lang, setLang }: AppHeaderProps) => {
                 <DropdownMenuContent align="end">
                      {lang && setLang && <LanguageSwitcher currentLang={lang} setLang={setLang} translations={translations} />}
                      {lang && <ContactUs lang={lang} translations={{...translations}} />}
-                     <DropdownMenuItem onSelect={() => router.push('/communication-aid')}>
-                        <PenSquare className="mr-2 h-4 w-4" />
-                        <span>{translations.communication_aid}</span>
+                     <DropdownMenuItem>
+                        <Link href="/communication-aid" className="flex items-center w-full">
+                            <PenSquare className="mr-2 h-4 w-4" />
+                            <span>{translations.communication_aid}</span>
+                        </Link>
                      </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <ReadingModeToggle translations={translations} />
@@ -285,29 +296,7 @@ const AppHeader = ({ isAdmin = false, lang, setLang }: AppHeaderProps) => {
                      {!isAdmin && (
                         <div className="md:hidden">
                             <DropdownMenuSeparator />
-                             {isLoading ? null : isLoggedIn ? (
-                                <>
-                                    <DropdownMenuItem onSelect={() => router.push('/profile')}>
-                                        {translations.my_account}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onSelect={() => router.push('/profile?tab=coupons')}>
-                                        {translations.coupons}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    <LogoutButton isDropdownItem={true} />
-                                </>
-                            ) : (
-                                <>
-                                    <DropdownMenuItem onSelect={() => router.push('/register')}>
-                                        <UserPlus className="mr-2" />
-                                        {translations.signup}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onSelect={() => router.push('/login')}>
-                                        <LogIn className="mr-2" />
-                                        {translations.login}
-                                    </DropdownMenuItem>
-                                </>
-                            )}
+                            <MobileAuthSection isLoggedIn={isLoggedIn} translations={translations} />
                         </div>
                     )}
                 </DropdownMenuContent>
