@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { useAnimation } from '@/components/app/animation-provider';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
+import { useFirestore } from '@/firebase';
 
 function ProfileCompletionAlert({ lang }: { lang: 'az' | 'en' }) {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -346,6 +347,7 @@ export default function HomePage() {
   const router = useRouter();
   const { isReadingMode, speakText } = useReadingMode();
   const { triggerAnimation } = useAnimation();
+  const firestore = useFirestore();
 
   useEffect(() => {
     const savedLang = localStorage.getItem('app-lang') as 'az' | 'en' | null;
@@ -360,14 +362,12 @@ export default function HomePage() {
   };
   
   useEffect(() => {
+    if (!firestore) return;
     async function getMountains() {
       setLoading(true);
       try {
-        // This is a placeholder for a real data fetch function.
-        // As we removed firestore from here, we will just simulate a fetch.
-        // const mountainList = await fetchMountains(firestore);
-        // setMountains(mountainList);
-        console.log("Fetching mountains is disabled as firestore is removed from this page.");
+        const mountainList = await fetchMountains(firestore);
+        setMountains(mountainList);
       } catch (error) {
         console.error("Failed to fetch mountains:", error);
         toast({
@@ -380,7 +380,7 @@ export default function HomePage() {
       }
     }
     getMountains();
-  }, [toast]);
+  }, [firestore, toast]);
   
   const handleMountainClick = (href: string) => {
     triggerAnimation({ icon: MountainIcon, onAnimationEnd: () => router.push(href) });
@@ -405,7 +405,6 @@ export default function HomePage() {
     <>
       <AppHeader lang={lang} setLang={handleSetLang} />
       <main className="container mx-auto px-4 py-12 space-y-16">
-        <ProfileCompletionAlert lang={lang} />
         <div className={cn("text-center max-w-3xl mx-auto", isReadingMode && 'cursor-pointer hover:bg-muted/50')} onMouseEnter={() => handleSpeak(`${t.title}. ${t.subtitle}`)}>
           <h1 className="text-4xl font-extrabold tracking-tight lg:text-6xl text-primary">
             {t.title}
@@ -424,3 +423,5 @@ export default function HomePage() {
     </>
   );
 }
+
+    
